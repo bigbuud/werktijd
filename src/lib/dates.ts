@@ -1,0 +1,56 @@
+export const pad = (n: number) => String(n).padStart(2, "0");
+
+/** YYYY-MM-DD in lokale tijd (niet via toISOString, dat verschuift rond middernacht). */
+export const isoDate = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+export const MONTHS = [
+  "januari",
+  "februari",
+  "maart",
+  "april",
+  "mei",
+  "juni",
+  "juli",
+  "augustus",
+  "september",
+  "oktober",
+  "november",
+  "december",
+];
+
+const WEEKDAYS = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+
+/** Alle werkdagen (ma–vr) van een maand. `month` is 0–11. */
+export function weekdaysOfMonth(year: number, month: number): string[] {
+  const out: string[] = [];
+  const d = new Date(year, month, 1);
+  while (d.getMonth() === month) {
+    const wd = d.getDay();
+    if (wd !== 0 && wd !== 6) out.push(isoDate(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+
+export function dayLabel(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  const dt = new Date(y, m - 1, d);
+  return `${WEEKDAYS[dt.getDay()]} ${pad(d)}/${pad(m)}`;
+}
+
+/** "1:30", "+1:30", "-0:45" of "" → minuten (null bij ongeldige invoer). */
+export function parseHM(s: string): number | null {
+  const t = s.trim().replace("−", "-");
+  if (t === "") return 0;
+  const m = /^([+-]?)(\d{1,3}):([0-5]\d)$/.exec(t);
+  if (!m) return null;
+  const mins = Number(m[2]) * 60 + Number(m[3]);
+  return m[1] === "-" ? -mins : mins;
+}
+
+export function formatHM(minutes: number): string {
+  const sign = minutes < 0 ? "-" : "";
+  const a = Math.abs(Math.round(minutes));
+  return `${sign}${Math.floor(a / 60)}:${pad(a % 60)}`;
+}

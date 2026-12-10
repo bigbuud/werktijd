@@ -1,0 +1,10 @@
+# Draait de vooraf gebouwde image uit GitHub Container Registry.
+# Zet er een reverse proxy met HTTPS voor (bv. Caddy, Traefik of Synology Reverse Proxy):
+# inloggen en 2FA horen enkel over HTTPS te lopen.
+services:
+  werktijd:
+    image: ghcr.io/bigbuud/werktijd:latest
+    container_name: werktijd
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
