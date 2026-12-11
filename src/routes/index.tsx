@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
@@ -48,22 +48,66 @@ function Tile({
   label,
   value,
   sub,
+  hero,
+  wide,
+  progress,
 }: {
   label: string;
   value: string;
   sub?: string | undefined;
+  hero?: boolean;
+  wide?: boolean;
+  /** 0 tot 1: hoeveel van het totaal al genomen is. */
+  progress?: number | undefined;
 }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">
+    <div
+      className={`rounded-2xl p-4 md:p-5 ${
+        hero
+          ? "col-span-2 bg-primary text-primary-foreground md:col-span-1"
+          : `border bg-card ${wide ? "col-span-2 md:col-span-1" : ""}`
+      }`}
+    >
+      <div
+        className={`text-sm ${hero ? "text-primary-foreground/75" : "text-muted-foreground"}`}
+      >
         {label}
       </div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+      <div
+        className={`mt-1 font-display font-semibold tabular-nums tracking-tight ${
+          hero ? "text-5xl" : "text-3xl"
+        }`}
+      >
+        {value}
+      </div>
+      {progress !== undefined ? (
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary"
+            style={{ width: `${Math.min(Math.max(progress, 0), 1) * 100}%` }}
+          />
+        </div>
+      ) : null}
       {sub ? (
-        <div className="mt-0.5 text-xs text-muted-foreground">{sub}</div>
+        <div
+          className={`mt-2 text-xs ${hero ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+        >
+          {sub}
+        </div>
       ) : null}
     </div>
   );
+}
+
+/** Kleur van een daltype, voor de streep links van elke dag. */
+function toneOf(type: string): string {
+  if (!type) return "transparent";
+  if (type.startsWith("verlof")) return "var(--t-verlof)";
+  if (type.startsWith("recup")) return "var(--t-recup)";
+  if (type.startsWith("ziek")) return "var(--t-ziek)";
+  if (type.startsWith("donatie")) return "var(--t-donatie)";
+  if (type.startsWith("thuiswerk")) return "var(--t-thuis)";
+  return "var(--t-overig)";
 }
 
 const euro = new Intl.NumberFormat("nl-BE", {
@@ -125,8 +169,9 @@ function Dagen({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-[1.35fr_1fr_1fr_1fr]">
         <Tile
+          hero
           label="Overuren / tekort"
           value={fmtMinutes(sum.balanceMinutes) || "0:00"}
           sub={
@@ -138,18 +183,21 @@ function Dagen({ userId }: { userId: string }) {
         <Tile
           label="Verlof over"
           value={`${nr(sum.leaveLeft)} d`}
+          progress={settings.leave_days ? sum.leaveTaken / settings.leave_days : undefined}
           sub={`${nr(sum.leaveTaken)} genomen van ${nr(settings.leave_days)}`}
         />
         {hasRecup ? (
           <Tile
             label="Recup over"
             value={`${nr(sum.recupLeft)} d`}
+            progress={settings.recup_days ? sum.recupTaken / settings.recup_days : undefined}
             sub={`${nr(sum.recupTaken)} genomen van ${nr(settings.recup_days)}`}
           />
         ) : (
           <Tile label="Ziektedagen" value={nr(sum.sickDays)} />
         )}
         <Tile
+          wide={hasRecup}
           label="Fietspremie"
           value={euro.format(sum.bikePremium)}
           sub={`${sum.bikeDays} dagen · ${nr(sum.bikeKm)} km`}
@@ -163,21 +211,21 @@ function Dagen({ userId }: { userId: string }) {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold capitalize">
+          <h2 className="text-2xl font-semibold capitalize">
             {MONTHS[month]} {year}
           </h2>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => step(-1)}>
-              ← Vorige
+              Vorige
             </Button>
             <Button variant="outline" size="sm" onClick={() => step(1)}>
-              Volgende →
+              Volgende
             </Button>
           </div>
         </div>
-        <div className="space-y-2 md:space-y-0 md:divide-y md:overflow-hidden md:rounded-lg md:border">
+        <div className="space-y-2 md:space-y-0 md:divide-y md:overflow-hidden md:rounded-2xl md:border md:bg-card">
           <div
-            className={`hidden gap-x-3 bg-muted/50 px-3 py-2 text-xs uppercase tracking-wide text-muted-foreground md:grid ${GRID}`}
+            className={`hidden gap-x-3 bg-muted/60 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid ${GRID}`}
           >
             <div>Datum</div>
             <div>In</div>
@@ -302,26 +350,32 @@ function DayRow({
   }
 
   const field =
-    "h-10 w-full rounded-md border border-input bg-background px-2 text-base md:h-8 md:text-sm";
+    "h-10 w-full rounded-lg border border-input bg-background px-2 text-base transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 md:h-8 md:text-sm";
   const label = "mb-0.5 block text-xs text-muted-foreground md:hidden";
   const isToday = date === isoDate(new Date());
   const restColor =
     rest === null || rest === 0
       ? ""
       : rest > 0
-        ? "text-green-600"
-        : "text-red-600";
+        ? "text-positive"
+        : "text-destructive";
 
   // Smal scherm (gsm): een kaartje per dag. Breed scherm: een rij in de tabel (kolommen via `order`).
   return (
     <div
       id={`dag-${date}`}
-      className={`grid grid-cols-6 items-center gap-x-3 gap-y-2 rounded-lg border bg-card p-3 md:rounded-none md:border-0 md:bg-transparent md:px-3 md:py-1.5 ${GRID} ${
-        isToday ? "ring-2 ring-primary/40 md:ring-0" : ""
+      style={{ "--tone": toneOf(row.type) } as CSSProperties}
+      className={`grid grid-cols-6 items-center gap-x-3 gap-y-2 rounded-xl border bg-card p-3 shadow-[inset_4px_0_0_0_var(--tone)] md:rounded-none md:border-0 md:px-4 md:py-1.5 ${GRID} ${
+        isToday ? "bg-accent/60 md:bg-accent/50" : ""
       }`}
     >
       <div className="col-span-3 whitespace-nowrap text-base font-semibold md:order-1 md:col-span-1 md:text-sm md:font-medium">
         {dayLabel(date)}
+        {isToday ? (
+          <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 align-middle text-[10px] font-medium text-primary-foreground">
+            vandaag
+          </span>
+        ) : null}
       </div>
       <div className="col-span-3 flex items-baseline justify-end gap-2 tabular-nums md:contents">
         <span className="md:order-5 md:text-right">{fmtDuration(worked)}</span>

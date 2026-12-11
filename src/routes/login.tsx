@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { AuthLayout } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,17 +57,19 @@ function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <AuthLayout>
       <form
         onSubmit={submit}
-        className="w-full max-w-sm space-y-4 rounded-lg border bg-card p-6 shadow-sm"
+        className="w-full space-y-4"
       >
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Werktijd</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {mode === "in" ? "Welkom terug" : "Account aanmaken"}
+          </h1>
           <p className="text-sm text-muted-foreground">
             {mode === "in"
               ? "Log in met je e-mailadres."
-              : "Maak een account aan."}
+              : "Vul je gegevens in om te starten."}
           </p>
         </div>
         {mode === "up" ? (
@@ -124,6 +127,6 @@ function LoginPage() {
           </p>
         ) : null}
       </form>
-    </div>
+    </AuthLayout>
   );
 }

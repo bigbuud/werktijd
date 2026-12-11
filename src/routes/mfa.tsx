@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { FullPageMessage } from "@/components/app-shell";
+import { AuthLayout, FullPageMessage } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,13 +61,13 @@ function MfaPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <AuthLayout>
       <form
         onSubmit={verify}
-        className="w-full max-w-sm space-y-4 rounded-lg border bg-card p-6 shadow-sm"
+        className="w-full space-y-4"
       >
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight">
             Tweestapsverificatie
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -102,6 +102,6 @@ function MfaPage() {
           Uitloggen
         </button>
       </form>
-    </div>
+    </AuthLayout>
   );
 }
