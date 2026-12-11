@@ -12,7 +12,10 @@ import { randomToken, sha256Hex } from "./crypto.server";
 import { db } from "./db.server";
 
 const COOKIE = "wt_session";
-const TTL_SECONDS = 12 * 60 * 60;
+// Hoe lang je ingelogd blijft (wachtwoord + 2FA-code worden pas daarna opnieuw gevraagd).
+// Standaard 365 dagen; aanpasbaar met SESSION_DAYS. Browsers houden cookies maximaal ~400 dagen bij.
+const SESSION_DAYS = Math.min(Math.max(Number(process.env["SESSION_DAYS"]) || 365, 1), 395);
+const TTL_SECONDS = SESSION_DAYS * 24 * 60 * 60;
 
 function isSecureRequest(): boolean {
   const forced = process.env["COOKIE_SECURE"];

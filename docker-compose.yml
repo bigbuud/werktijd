@@ -31,6 +31,8 @@ services:
       APP_SECRET: ${APP_SECRET:?Zet APP_SECRET in .env}
       # Zet op false zodra al je collega's een account hebben.
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      # Aantal dagen dat je ingelogd blijft voor je opnieuw wachtwoord + 2FA-code moet geven.
+      SESSION_DAYS: ${SESSION_DAYS:-365}
     ports:
       - "3000:3000"
 

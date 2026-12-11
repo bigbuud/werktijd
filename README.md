@@ -18,6 +18,7 @@ verlof, recup, ziekte, bloeddonatie en fietsdagen met fietspremie. Alles draait 
   Zonder geldige 2FA-code geeft de server geen enkele gegevens terug.
 - De 2FA-sleutels staan versleuteld (AES-256-GCM) in de database, met `APP_SECRET` als sleutel.
 - Een 2FA-code werkt maar één keer; mislukte pogingen worden beperkt.
+- Je blijft 1 jaar ingelogd op een toestel (instelbaar met `SESSION_DAYS`); daarna vraagt de app weer wachtwoord en 2FA-code. Wijzig je je wachtwoord, dan worden alle andere toestellen afgemeld.
 - De beheerder (eerste account) ziet enkel naam, e-mail en of 2FA aan staat. Uren, verlof en fietsdagen van
   collega's zijn nergens in de app zichtbaar. De beheerder kan een wachtwoord opnieuw instellen of een account
   verwijderen, maar komt daarmee niet in andermans gegevens: daarvoor is de authenticator-code van die
