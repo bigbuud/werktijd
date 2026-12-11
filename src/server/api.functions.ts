@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { z } from "zod";
 
 import { ALL_TYPES } from "../lib/calc";
+import { passwordProblem } from "../lib/password";
 import type { AdminUserRow, EntryRow, ProfileData, SessionInfo } from "../lib/types";
 import {
   base32Encode,
@@ -11,6 +12,8 @@ import {
   encryptText,
   getDummyHash,
   hashPassword,
+  randomToken,
+  sha256Hex,
   newTotpSecret,
   otpauthUri,
   verifyPassword,
@@ -30,7 +33,13 @@ import {
 } from "./session.server";
 
 const email = z.string().trim().toLowerCase().email().max(200);
-const password = z.string().min(10, "Minstens 10 tekens").max(200);
+const password = z
+  .string()
+  .max(200)
+  .superRefine((pw, ctx) => {
+    const problem = passwordProblem(pw);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const timeStr = z
   .string()
@@ -72,7 +81,7 @@ export const registerFn = createServerFn({ method: "POST" })
         returning id
       `;
       if (!row) throw new UserError("Account aanmaken mislukt.");
-      await createSession(row.id);
+      await createSession(row.id, true);
       return { ok: true as const };
     } catch (err) {
       if (err && typeof err === "object" && "code" in err && err.code === "23505") {
@@ -88,8 +97,8 @@ export const loginFn = createServerFn({ method: "POST" })
     const keys = [`mail:${data.email}`, `ip:${clientIp()}`];
     for (const k of keys) assertNotLimited(k);
     const sql = await db();
-    const [user] = await sql<{ id: string; password_hash: string }[]>`
-      select id, password_hash from users where email = ${data.email}
+    const [user] = await sql<{ id: string; password_hash: string; totp_confirmed: boolean }[]>`
+      select id, password_hash, totp_confirmed from users where email = ${data.email}
     `;
     // Ook bij een onbekend adres een hash berekenen, zodat de tijd niets verraadt.
     const ok = await verifyPassword(data.password, user?.password_hash ?? (await getDummyHash()));
@@ -98,8 +107,8 @@ export const loginFn = createServerFn({ method: "POST" })
       throw new UserError("E-mailadres of wachtwoord klopt niet.");
     }
     clearFailures(keys[0]!);
-    await createSession(user.id);
-    return { ok: true as const };
+    await createSession(user.id, !user.totp_confirmed);
+    return { ok: true as const, needs2fa: user.totp_confirmed };
   });
 
 export const logoutFn = createServerFn({ method: "POST" }).handler(async () => {
@@ -107,12 +116,12 @@ export const logoutFn = createServerFn({ method: "POST" }).handler(async () => {
   return { ok: true as const };
 });
 
-// ---- 2FA ----
+// ---- 2FA (optioneel, eigen keuze van elke gebruiker) ----
 
-/** Start (of herstart) het instellen van 2FA voor een account dat nog geen bevestigde code heeft. */
+/** Start het aanzetten van 2FA: maakt een nieuwe sleutel, nog niet actief tot de eerste code klopt. */
 export const startTotpSetupFn = createServerFn({ method: "POST" }).handler(async () => {
-  const s = await requireSession();
-  if (s.user.totpConfirmed) throw new UserError("2FA is al ingesteld.");
+  const s = await requireAal2();
+  if (s.user.totpConfirmed) throw new UserError("2FA staat al aan.");
   const sql = await db();
   const secret = newTotpSecret();
   await sql`update users set totp_secret_enc = ${encryptText(secret.toString("base64"))} where id = ${s.user.id}`;
@@ -123,33 +132,67 @@ export const startTotpSetupFn = createServerFn({ method: "POST" }).handler(async
   };
 });
 
+/** Controleert een code van de gebruiker en geeft true als die klopt (en nog niet gebruikt was). */
+async function checkTotpCode(userId: string, code: string): Promise<boolean> {
+  const key = `totp:${userId}`;
+  assertNotLimited(key);
+  const sql = await db();
+  const [row] = await sql<{ totp_secret_enc: string | null; last_totp_step: string | null }[]>`
+    select totp_secret_enc, last_totp_step from users where id = ${userId}
+  `;
+  if (!row?.totp_secret_enc) throw new UserError("2FA is nog niet gestart.");
+  const secret = Buffer.from(decryptText(row.totp_secret_enc), "base64");
+  const last = row.last_totp_step === null ? null : Number(row.last_totp_step);
+  const step = verifyTotp(secret, code, last);
+  if (step === null) {
+    recordFailure(key);
+    return false;
+  }
+  // Atomair: dezelfde stap kan nooit twee keer slagen.
+  const updated = await sql`
+    update users set last_totp_step = ${step}
+    where id = ${userId} and (last_totp_step is null or last_totp_step < ${step})
+    returning id
+  `;
+  if (updated.length === 0) return false;
+  clearFailures(key);
+  return true;
+}
+
+const WRONG_CODE = "Code onjuist of al gebruikt. Wacht op een nieuwe code en probeer opnieuw.";
+
+/**
+ * Twee gebruiken: (1) bij het inloggen van wie 2FA aan heeft (sessie nog niet bevestigd), en
+ * (2) om 2FA aan te zetten (sessie is dan al bevestigd, 2FA nog niet actief).
+ */
 export const verifyTotpFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ code: z.string().regex(/^\d{6}$/) }))
   .handler(async ({ data }) => {
     const s = await requireSession();
-    const key = `totp:${s.user.id}`;
-    assertNotLimited(key);
+    if (s.aal2 && s.user.totpConfirmed) throw new UserError("2FA staat al aan.");
+    if (!(await checkTotpCode(s.user.id, data.code))) throw new UserError(WRONG_CODE);
     const sql = await db();
-    const [row] = await sql<{ totp_secret_enc: string | null; last_totp_step: string | null }[]>`
-      select totp_secret_enc, last_totp_step from users where id = ${s.user.id}
-    `;
-    if (!row?.totp_secret_enc) throw new UserError("2FA is nog niet gestart.");
-    const secret = Buffer.from(decryptText(row.totp_secret_enc), "base64");
-    const last = row.last_totp_step === null ? null : Number(row.last_totp_step);
-    const step = verifyTotp(secret, data.code, last);
-    if (step === null) {
-      recordFailure(key);
-      throw new UserError("Code onjuist of al gebruikt. Wacht op een nieuwe code en probeer opnieuw.");
-    }
-    // Atomair: dezelfde stap kan nooit twee keer slagen.
-    const updated = await sql`
-      update users set last_totp_step = ${step}, totp_confirmed = true
-      where id = ${s.user.id} and (last_totp_step is null or last_totp_step < ${step})
-      returning id
-    `;
-    if (updated.length === 0) throw new UserError("Code al gebruikt. Wacht op een nieuwe code.");
-    clearFailures(key);
+    await sql`update users set totp_confirmed = true where id = ${s.user.id}`;
     await markAal2(s.sessionId);
+    return { ok: true as const };
+  });
+
+/** 2FA uitzetten: wachtwoord én een huidige code zijn nodig. */
+export const disableTotpFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ password: z.string().min(1).max(200), code: z.string().regex(/^\d{6}$/) }))
+  .handler(async ({ data }) => {
+    const s = await requireAal2();
+    if (!s.user.totpConfirmed) throw new UserError("2FA staat niet aan.");
+    const sql = await db();
+    const [row] = await sql<{ password_hash: string }[]>`select password_hash from users where id = ${s.user.id}`;
+    if (!row || !(await verifyPassword(data.password, row.password_hash))) {
+      throw new UserError("Wachtwoord klopt niet.");
+    }
+    if (!(await checkTotpCode(s.user.id, data.code))) throw new UserError(WRONG_CODE);
+    await sql`
+      update users set totp_secret_enc = null, totp_confirmed = false, last_totp_step = null
+      where id = ${s.user.id}
+    `;
     return { ok: true as const };
   });
 
@@ -343,21 +386,50 @@ export const adminDeleteUserFn = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+const RESET_HOURS = 24;
+
 /**
- * Wachtwoord van een collega opnieuw instellen (er is geen e-mail voor "vergeten").
- * De 2FA van die gebruiker blijft ongemoeid: wie het nieuwe wachtwoord kent, heeft dus nog steeds
- * de authenticator-code van de gebruiker nodig en kan zijn gegevens niet inkijken.
+ * Maakt een eenmalige resetlink voor een collega die zijn wachtwoord vergeten is. De beheerder geeft
+ * die link zelf door. Zet de collega 2FA aan, dan blijft de authenticator-code bij het inloggen nodig.
  */
-export const adminResetPasswordFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ id: z.string().uuid(), password }))
+export const adminCreateResetLinkFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.string().uuid() }))
   .handler(async ({ data }) => {
     const s = await requireAdmin();
     if (data.id === s.user.id) throw new UserError("Wijzig je eigen wachtwoord via Instellingen.");
     const sql = await db();
-    const updated = await sql`
-      update users set password_hash = ${await hashPassword(data.password)} where id = ${data.id} returning id
+    const [u] = await sql<{ id: string }[]>`select id from users where id = ${data.id}`;
+    if (!u) throw new UserError("Account niet gevonden.");
+    const token = randomToken();
+    await sql`delete from password_resets where user_id = ${data.id} or expires_at < now()`;
+    await sql`
+      insert into password_resets (token_hash, user_id, expires_at)
+      values (${sha256Hex(token)}, ${data.id}, now() + ${RESET_HOURS} * interval '1 hour')
     `;
-    if (updated.length === 0) throw new UserError("Account niet gevonden.");
-    await sql`delete from sessions where user_id = ${data.id}`;
+    return { token, hours: RESET_HOURS };
+  });
+
+/** Wachtwoord instellen met een resetlink (zonder in te loggen). Eenmalig bruikbaar. */
+export const resetPasswordFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ token: z.string().min(20).max(200), password }))
+  .handler(async ({ data }) => {
+    const key = `reset:${clientIp()}`;
+    assertNotLimited(key);
+    const sql = await db();
+    const hash = sha256Hex(data.token);
+    const newHash = await hashPassword(data.password);
+    const result = await sql.begin(async (tx) => {
+      const [t] = await tx<{ user_id: string }[]>`
+        delete from password_resets where token_hash = ${hash} and expires_at > now() returning user_id
+      `;
+      if (!t) return null;
+      await tx`update users set password_hash = ${newHash}, must_change_password = false where id = ${t.user_id}`;
+      await tx`delete from sessions where user_id = ${t.user_id}`;
+      return t.user_id;
+    });
+    if (!result) {
+      recordFailure(key);
+      throw new UserError("Deze link is ongeldig of verlopen. Vraag de beheerder om een nieuwe.");
+    }
     return { ok: true as const };
   });

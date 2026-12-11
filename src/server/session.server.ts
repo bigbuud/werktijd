@@ -25,15 +25,18 @@ function isSecureRequest(): boolean {
   return (proto ?? getRequestProtocol()) === "https";
 }
 
-/** Maakt een nieuwe sessie (nog zonder 2FA) en zet de cookie. Een bestaande sessie wordt vervangen. */
-export async function createSession(userId: string): Promise<void> {
+/**
+ * Maakt een nieuwe sessie en zet de cookie. Een bestaande sessie wordt vervangen.
+ * `aal2` = true als er geen tweede stap nodig is (gebruiker heeft 2FA niet aangezet).
+ */
+export async function createSession(userId: string, aal2: boolean): Promise<void> {
   const sql = await db();
   await destroySession();
   await sql`delete from sessions where expires_at < now()`;
   const token = randomToken();
   await sql`
     insert into sessions (id, user_id, aal2, expires_at)
-    values (${sha256Hex(token)}, ${userId}, false, now() + ${TTL_SECONDS} * interval '1 second')
+    values (${sha256Hex(token)}, ${userId}, ${aal2}, now() + ${TTL_SECONDS} * interval '1 second')
   `;
   setCookie(COOKIE, token, {
     httpOnly: true,
@@ -92,7 +95,7 @@ export async function currentSession(): Promise<ActiveSession | null> {
   };
 }
 
-/** Voor stappen vóór de 2FA-code (2FA instellen en bevestigen). */
+/** Voor stappen vóór de 2FA-code (enkel de code zelf invoeren). */
 export async function requireSession(): Promise<ActiveSession> {
   const s = await currentSession();
   if (!s) throw new UserError("Niet ingelogd.");
@@ -102,7 +105,7 @@ export async function requireSession(): Promise<ActiveSession> {
 /** Voor alles met gegevens: enkel met een bevestigde 2FA-code. */
 export async function requireAal2(): Promise<ActiveSession> {
   const s = await requireSession();
-  if (!s.aal2) throw new UserError("2FA is nog niet bevestigd.");
+  if (!s.aal2) throw new UserError("2FA-code is nog niet bevestigd.");
   return s;
 }
 

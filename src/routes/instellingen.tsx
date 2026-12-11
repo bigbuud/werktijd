@@ -11,11 +11,15 @@ import { SESSION_KEY, useRequireAal2 } from "@/lib/auth";
 import { toCsv } from "@/lib/calc";
 import { useProfile } from "@/lib/data";
 import { formatHM, parseHM } from "@/lib/dates";
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
 import {
   changePasswordFn,
   deleteOwnAccountFn,
+  disableTotpFn,
   exportEntriesFn,
+  startTotpSetupFn,
   updateProfileFn,
+  verifyTotpFn,
 } from "@/server/api.functions";
 
 export const Route = createFileRoute("/instellingen")({
@@ -38,12 +42,18 @@ function InstellingenPage() {
     return <FullPageMessage>Laden…</FullPageMessage>;
   return (
     <AppShell user={auth.user}>
-      <Instellingen userId={auth.user.id} />
+      <Instellingen userId={auth.user.id} totpOn={auth.user.totpConfirmed} />
     </AppShell>
   );
 }
 
-function Instellingen({ userId }: { userId: string }) {
+function Instellingen({
+  userId,
+  totpOn,
+}: {
+  userId: string;
+  totpOn: boolean;
+}) {
   const qc = useQueryClient();
   const profile = useProfile(userId);
   const [name, setName] = useState("");
@@ -217,6 +227,7 @@ function Instellingen({ userId }: { userId: string }) {
       </section>
 
       <PasswordSection />
+      <TwoFactorSection on={totpOn} />
       <DeleteAccountSection />
     </div>
   );
@@ -231,6 +242,11 @@ function PasswordSection() {
     e.preventDefault();
     setBusy(true);
     try {
+      const problem = passwordProblem(next);
+      if (problem) {
+        toast.error(problem);
+        return;
+      }
       await changePasswordFn({ data: { current, next } });
       toast.success("Wachtwoord gewijzigd");
       setCurrent("");
@@ -257,21 +273,176 @@ function PasswordSection() {
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="new">Nieuw wachtwoord (minstens 10 tekens)</Label>
+        <Label htmlFor="new">Nieuw wachtwoord</Label>
         <Input
           id="new"
           type="password"
           autoComplete="new-password"
-          minLength={10}
+          minLength={12}
           value={next}
           onChange={(e) => setNext(e.target.value)}
           required
         />
+        <p className="text-xs text-muted-foreground">{PASSWORD_HINT}</p>
       </div>
       <Button type="submit" variant="outline" disabled={busy}>
         Wijzigen
       </Button>
     </form>
+  );
+}
+
+function TwoFactorSection({ on }: { on: boolean }) {
+  const qc = useQueryClient();
+  const [setup, setSetup] = useState<{ qr: string; secret: string } | null>(null);
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [off, setOff] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function refresh() {
+    await qc.invalidateQueries({ queryKey: SESSION_KEY });
+  }
+
+  async function start() {
+    setBusy(true);
+    try {
+      setSetup(await startTotpSetupFn());
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Starten mislukt");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirm(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await verifyTotpFn({ data: { code } });
+      toast.success("2FA staat aan");
+      setSetup(null);
+      setCode("");
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Code onjuist");
+      setCode("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disable(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await disableTotpFn({ data: { password, code } });
+      toast.success("2FA staat uit");
+      setOff(false);
+      setPassword("");
+      setCode("");
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Uitzetten mislukt");
+      setCode("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const codeInput = (
+    <div className="space-y-1.5">
+      <Label htmlFor="tfcode">Code uit je authenticator-app</Label>
+      <Input
+        id="tfcode"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxLength={6}
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+        required
+      />
+    </div>
+  );
+
+  return (
+    <section className="space-y-3 border-t pt-6">
+      <h2 className="text-lg font-semibold">
+        Tweestapsverificatie (2FA){" "}
+        <span className="text-sm font-normal text-muted-foreground">
+          · {on ? "aan" : "uit"}
+        </span>
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Optioneel. Met 2FA vraagt de app na je wachtwoord ook een code uit een
+        authenticator-app (bv. Google Authenticator, Aegis of Microsoft
+        Authenticator). Zo kan niemand met enkel je wachtwoord of een resetlink
+        in je gegevens.
+      </p>
+      {on ? (
+        off ? (
+          <form onSubmit={disable} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="tfpw">Wachtwoord</Label>
+              <Input
+                id="tfpw"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            {codeInput}
+            <div className="flex gap-2">
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={busy || code.length !== 6}
+              >
+                2FA uitzetten
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setOff(false)}>
+                Annuleren
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <Button variant="outline" onClick={() => setOff(true)}>
+            2FA uitzetten
+          </Button>
+        )
+      ) : setup ? (
+        <form onSubmit={confirm} className="space-y-3">
+          <p className="text-sm">
+            Scan de QR-code met je authenticator-app en geef de code in.
+          </p>
+          <img
+            src={setup.qr}
+            alt="QR-code voor 2FA"
+            className="h-44 w-44 rounded bg-white p-2"
+          />
+          <p className="break-all text-xs text-muted-foreground">
+            Lukt scannen niet? Sleutel:{" "}
+            <span className="font-mono">{setup.secret}</span>
+          </p>
+          {codeInput}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={busy || code.length !== 6}>
+              Bevestigen en aanzetten
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setSetup(null)}>
+              Annuleren
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button onClick={start} disabled={busy}>
+          2FA aanzetten
+        </Button>
+      )}
+    </section>
   );
 }
 

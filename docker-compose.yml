@@ -12,7 +12,8 @@ services:
       POSTGRES_DB: werktijd
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Zet POSTGRES_PASSWORD in .env}
     volumes:
-      - werktijd-db:/var/lib/postgresql/data
+      # Database-bestanden staan in een gewone map op de NAS (maak /volume1/docker/werktijd/postgres aan).
+      - /volume1/docker/werktijd/postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U werktijd -d werktijd"]
       interval: 10s
@@ -34,7 +35,4 @@ services:
       # Aantal dagen dat je ingelogd blijft voor je opnieuw wachtwoord + 2FA-code moet geven.
       SESSION_DAYS: ${SESSION_DAYS:-365}
     ports:
-      - "3000:3000"
-
-volumes:
-  werktijd-db:
+      - "8642:3000"

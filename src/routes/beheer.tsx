@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
@@ -8,7 +9,7 @@ import { useRequireAal2 } from "@/lib/auth";
 import {
   adminDeleteUserFn,
   adminListUsersFn,
-  adminResetPasswordFn,
+  adminCreateResetLinkFn,
 } from "@/server/api.functions";
 
 // Kolommen op breed scherm: naam, e-mail, rol, 2FA, aangemaakt, knoppen.
@@ -61,16 +62,28 @@ function Beheer({ selfId }: { selfId: string }) {
     }
   }
 
-  async function resetPassword(id: string, label: string) {
-    const pw = window.prompt(
-      `Nieuw tijdelijk wachtwoord voor ${label} (minstens 10 tekens). Geef het door aan je collega; die kan het daarna zelf wijzigen in Instellingen.`,
-    );
-    if (!pw) return;
+  const [link, setLink] = useState<{ label: string; url: string; hours: number } | null>(null);
+
+  async function makeLink(id: string, label: string) {
     try {
-      await adminResetPasswordFn({ data: { id, password: pw } });
-      toast.success(`Wachtwoord van ${label} is ingesteld.`);
+      const r = await adminCreateResetLinkFn({ data: { id } });
+      setLink({
+        label,
+        url: `${window.location.origin}/reset?token=${r.token}`,
+        hours: r.hours,
+      });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Instellen mislukt");
+      toast.error(err instanceof Error ? err.message : "Link maken mislukt");
+    }
+  }
+
+  async function copyLink() {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link.url);
+      toast.success("Link gekopieerd");
+    } catch {
+      toast.error("Kopiëren lukte niet; selecteer de link en kopieer zelf.");
     }
   }
 
@@ -80,9 +93,34 @@ function Beheer({ selfId }: { selfId: string }) {
       <p className="text-sm text-muted-foreground">
         Je ziet hier alleen wie een account heeft. De uren, verlof en fietsdagen
         van collega’s zijn niet zichtbaar in de app. Vergeet een collega zijn
-        wachtwoord, dan stel je hier een nieuw in; zonder zijn authenticator-app
-        kom je daarmee nooit in zijn gegevens.
+        wachtwoord, dan maak je hier een resetlink die je zelf doorgeeft. De
+        link werkt één keer en kort. Heeft de collega 2FA aangezet, dan heb je
+        met zo’n link nog steeds geen toegang tot zijn gegevens.
       </p>
+      {link ? (
+        <div className="space-y-2 rounded-lg border border-primary/40 bg-card p-3 text-sm">
+          <div className="font-medium">Resetlink voor {link.label}</div>
+          <p className="text-muted-foreground">
+            Geef deze link door (bv. via Teams of een berichtje). Hij werkt{" "}
+            {link.hours} uur en maar één keer. Een nieuwe link maken maakt de
+            vorige ongeldig.
+          </p>
+          <input
+            readOnly
+            value={link.url}
+            onFocus={(e) => e.currentTarget.select()}
+            className="w-full rounded border bg-background px-2 py-1 font-mono text-xs"
+          />
+          <div className="flex gap-2">
+            <Button size="sm" onClick={copyLink}>
+              Kopiëren
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setLink(null)}>
+              Sluiten
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {users.isLoading ? (
         <div className="text-sm text-muted-foreground">Laden…</div>
       ) : users.error ? (
@@ -130,9 +168,9 @@ function Beheer({ selfId }: { selfId: string }) {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => resetPassword(u.id, label)}
+                        onClick={() => makeLink(u.id, label)}
                       >
-                        Wachtwoord instellen
+                        Resetlink maken
                       </Button>
                       <Button
                         variant="outline"

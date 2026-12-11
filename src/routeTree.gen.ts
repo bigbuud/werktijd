@@ -14,6 +14,7 @@ import { Route as BeheerRouteImport } from './routes/beheer'
 import { Route as InstellingenRouteImport } from './routes/instellingen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MfaRouteImport } from './routes/mfa'
+import { Route as ResetRouteImport } from './routes/reset'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const MfaRoute = MfaRouteImport.update({
   path: '/mfa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetRoute = ResetRouteImport.update({
+  id: '/reset',
+  path: '/reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
+  '/reset': typeof ResetRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
+  '/reset': typeof ResetRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,21 @@ export interface FileRoutesById {
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
+  '/reset': typeof ResetRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/beheer' | '/instellingen' | '/login' | '/mfa'
+  fullPaths: '/' | '/beheer' | '/instellingen' | '/login' | '/mfa' | '/reset'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/beheer' | '/instellingen' | '/login' | '/mfa'
-  id: '__root__' | '/' | '/beheer' | '/instellingen' | '/login' | '/mfa'
+  to: '/' | '/beheer' | '/instellingen' | '/login' | '/mfa' | '/reset'
+  id:
+    | '__root__'
+    | '/'
+    | '/beheer'
+    | '/instellingen'
+    | '/login'
+    | '/mfa'
+    | '/reset'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +93,7 @@ export interface RootRouteChildren {
   InstellingenRoute: typeof InstellingenRoute
   LoginRoute: typeof LoginRoute
   MfaRoute: typeof MfaRoute
+  ResetRoute: typeof ResetRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +133,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MfaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset': {
+      id: '/reset'
+      path: '/reset'
+      fullPath: '/reset'
+      preLoaderRoute: typeof ResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +149,7 @@ const rootRouteChildren: RootRouteChildren = {
   InstellingenRoute: InstellingenRoute,
   LoginRoute: LoginRoute,
   MfaRoute: MfaRoute,
+  ResetRoute: ResetRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

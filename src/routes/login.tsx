@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SESSION_KEY } from "@/lib/auth";
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
 import { loginFn, registerFn } from "@/server/api.functions";
 
 export const Route = createFileRoute("/login")({
@@ -32,15 +33,21 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     try {
+      let needs2fa = false;
       if (mode === "up") {
+        const problem = passwordProblem(password);
+        if (problem) {
+          toast.error(problem);
+          return;
+        }
         await registerFn({ data: { email, password, name } });
       } else {
-        await loginFn({ data: { email, password } });
+        needs2fa = (await loginFn({ data: { email, password } })).needs2fa;
       }
       // Weggooien (niet "invalidate"): op deze pagina is er geen actieve sessie-query, dus de oude
       // "niet ingelogd"-uitkomst zou blijven staan en /mfa meteen terug naar /login sturen.
       qc.removeQueries({ queryKey: SESSION_KEY });
-      void navigate({ to: "/mfa" });
+      void navigate({ to: needs2fa ? "/mfa" : "/" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Er ging iets mis");
     } finally {
@@ -59,8 +66,7 @@ function LoginPage() {
           <p className="text-sm text-muted-foreground">
             {mode === "in"
               ? "Log in met je e-mailadres."
-              : "Maak een account aan."}{" "}
-            Daarna vragen we je 2FA-code.
+              : "Maak een account aan."}
           </p>
         </div>
         {mode === "up" ? (
@@ -91,13 +97,13 @@ function LoginPage() {
             id="password"
             type="password"
             autoComplete={mode === "in" ? "current-password" : "new-password"}
-            minLength={mode === "up" ? 10 : undefined}
+            minLength={mode === "up" ? 12 : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
           {mode === "up" ? (
-            <p className="text-xs text-muted-foreground">Minstens 10 tekens.</p>
+            <p className="text-xs text-muted-foreground">{PASSWORD_HINT}</p>
           ) : null}
         </div>
         <Button type="submit" className="w-full" disabled={busy}>
@@ -112,6 +118,11 @@ function LoginPage() {
             ? "Nog geen account? Registreer"
             : "Al een account? Log in"}
         </button>
+        {mode === "in" ? (
+          <p className="text-center text-xs text-muted-foreground">
+            Wachtwoord vergeten? Vraag de beheerder om een resetlink.
+          </p>
+        ) : null}
       </form>
     </div>
   );
