@@ -41,7 +41,7 @@ export function AppShell({
           <span className="mr-4 text-lg font-semibold tracking-tight">
             Werktijd
           </span>
-          <nav className="flex flex-1 flex-wrap gap-1">
+          <nav className="order-last flex w-full gap-1 md:order-none md:w-auto md:flex-1">
             <Link
               to="/"
               className={linkClass}
@@ -67,10 +67,15 @@ export function AppShell({
               </Link>
             ) : null}
           </nav>
-          <span className="hidden text-sm text-muted-foreground sm:inline">
+          <span className="ml-auto hidden text-sm text-muted-foreground sm:inline">
             {user.displayName}
           </span>
-          <Button variant="outline" size="sm" onClick={logout}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto sm:ml-0"
+            onClick={logout}
+          >
             Uitloggen
           </Button>
         </div>

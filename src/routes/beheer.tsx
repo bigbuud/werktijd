@@ -11,6 +11,9 @@ import {
   adminResetPasswordFn,
 } from "@/server/api.functions";
 
+// Kolommen op breed scherm: naam, e-mail, rol, 2FA, aangemaakt, knoppen.
+const GRID = "md:grid-cols-[1fr_1.4fr_6.5rem_3.5rem_6.5rem_17rem]";
+
 export const Route = createFileRoute("/beheer")({
   head: () => ({
     meta: [
@@ -72,7 +75,7 @@ function Beheer({ selfId }: { selfId: string }) {
   }
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-5xl space-y-4">
       <h1 className="text-xl font-semibold tracking-tight">Beheer</h1>
       <p className="text-sm text-muted-foreground">
         Je ziet hier alleen wie een account heeft. De uren, verlof en fietsdagen
@@ -85,58 +88,65 @@ function Beheer({ selfId }: { selfId: string }) {
       ) : users.error ? (
         <div className="text-sm text-destructive">Laden mislukt.</div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2">Naam</th>
-                <th className="px-3 py-2">E-mail</th>
-                <th className="px-3 py-2">Rol</th>
-                <th className="px-3 py-2">2FA</th>
-                <th className="px-3 py-2">Aangemaakt</th>
-                <th className="px-3 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {(users.data ?? []).map((u) => (
-                <tr key={u.id} className="border-t">
-                  <td className="px-3 py-1.5">{u.displayName || "—"}</td>
-                  <td className="px-3 py-1.5">{u.email}</td>
-                  <td className="px-3 py-1.5">
-                    {u.role === "admin" ? "Beheerder" : "Gebruiker"}
-                  </td>
-                  <td className="px-3 py-1.5">
-                    {u.totpConfirmed ? "Ja" : "Nee"}
-                  </td>
-                  <td className="px-3 py-1.5">
-                    {new Date(u.createdAt).toLocaleDateString("nl-BE")}
-                  </td>
-                  <td className="px-3 py-1.5 text-right">
-                    {u.id === selfId ? null : (
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            resetPassword(u.id, u.displayName || u.email)
-                          }
-                        >
-                          Wachtwoord instellen
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => remove(u.id, u.displayName || u.email)}
-                        >
-                          Verwijderen
-                        </Button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="space-y-2 md:space-y-0 md:divide-y md:overflow-hidden md:rounded-lg md:border">
+          <div
+            className={`hidden gap-x-3 bg-muted/50 px-3 py-2 text-xs uppercase tracking-wide text-muted-foreground md:grid ${GRID}`}
+          >
+            <div>Naam</div>
+            <div>E-mail</div>
+            <div>Rol</div>
+            <div>2FA</div>
+            <div>Aangemaakt</div>
+            <div />
+          </div>
+          {(users.data ?? []).map((u) => {
+            const label = u.displayName || u.email;
+            const role = u.role === "admin" ? "Beheerder" : "Gebruiker";
+            const created = new Date(u.createdAt).toLocaleDateString("nl-BE");
+            return (
+              <div
+                key={u.id}
+                className={`grid gap-x-3 gap-y-1 rounded-lg border bg-card p-3 text-sm md:items-center md:rounded-none md:border-0 md:bg-transparent md:py-2 ${GRID}`}
+              >
+                <div className="text-base font-semibold md:text-sm md:font-medium">
+                  {u.displayName || "—"}
+                </div>
+                <div className="break-all text-muted-foreground md:text-foreground">
+                  {u.email}
+                </div>
+                {/* gsm: één regel; computer: aparte kolommen */}
+                <div className="text-xs text-muted-foreground md:hidden">
+                  {role} · 2FA {u.totpConfirmed ? "aan" : "uit"} · aangemaakt{" "}
+                  {created}
+                </div>
+                <div className="hidden md:block">{role}</div>
+                <div className="hidden md:block">
+                  {u.totpConfirmed ? "Ja" : "Nee"}
+                </div>
+                <div className="hidden md:block">{created}</div>
+                <div className="mt-1 flex flex-wrap gap-2 md:mt-0 md:justify-end">
+                  {u.id === selfId ? null : (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => resetPassword(u.id, label)}
+                      >
+                        Wachtwoord instellen
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => remove(u.id, label)}
+                      >
+                        Verwijderen
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
