@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0f2a17"/>
+  <g fill="none" stroke="#d4b32a" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="25" stroke-width="3"/>
+    <!-- vork: steel van linksboven naar rechtsonder, met drie tanden -->
+    <path d="M44 44L27 27" stroke-width="3.4"/>
+    <path d="M29.8 24.2L24.2 29.8" stroke-width="2.4"/>
+    <path d="M29.8 24.2L24.9 19.3M27 27L22 22M24.2 29.8L19.3 24.9" stroke-width="2.2"/>
+    <!-- mes: van linksonder naar rechtsboven, met blad -->
+    <path d="M20 44L35 29" stroke-width="3.4"/>
+  </g>
+  <path d="M34 31L47 16 49 18 38 33Z" fill="#d4b32a"/>
+  <circle cx="32" cy="32" r="2.6" fill="#0f2a17" stroke="#d4b32a" stroke-width="1.6"/>
+</svg>
