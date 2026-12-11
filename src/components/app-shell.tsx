@@ -1,10 +1,10 @@
-import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { useIsAdmin } from "@/lib/data";
+import { logoutFn } from "@/server/api.functions";
+import type { SessionUser } from "@/lib/types";
 
 const linkClass =
   "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground";
@@ -19,18 +19,17 @@ export function FullPageMessage({ children }: { children: ReactNode }) {
 }
 
 export function AppShell({
-  userId,
+  user,
   children,
 }: {
-  userId: string;
+  user: SessionUser;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const admin = useIsAdmin(userId);
 
   async function logout() {
-    await supabase.auth.signOut();
+    await logoutFn();
     qc.clear();
     void navigate({ to: "/login" });
   }
@@ -58,7 +57,7 @@ export function AppShell({
             >
               Instellingen
             </Link>
-            {admin.data ? (
+            {user.role === "admin" ? (
               <Link
                 to="/beheer"
                 className={linkClass}
@@ -68,6 +67,9 @@ export function AppShell({
               </Link>
             ) : null}
           </nav>
+          <span className="hidden text-sm text-muted-foreground sm:inline">
+            {user.displayName}
+          </span>
           <Button variant="outline" size="sm" onClick={logout}>
             Uitloggen
           </Button>

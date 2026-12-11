@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { useRequireAal2 } from "@/lib/auth";
 import {
   ALL_TYPES,
@@ -19,6 +18,7 @@ import {
 } from "@/lib/calc";
 import { useProfile, useYearEntries, toSettings } from "@/lib/data";
 import { MONTHS, dayLabel, weekdaysOfMonth } from "@/lib/dates";
+import { saveEntryFn } from "@/server/api.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -35,11 +35,11 @@ export const Route = createFileRoute("/")({
 
 function DagenPage() {
   const auth = useRequireAal2();
-  if (!auth.ready || !auth.session)
+  if (!auth.ready || !auth.user)
     return <FullPageMessage>Laden…</FullPageMessage>;
   return (
-    <AppShell userId={auth.session.user.id}>
-      <Dagen userId={auth.session.user.id} />
+    <AppShell user={auth.user}>
+      <Dagen userId={auth.user.id} />
     </AppShell>
   );
 }
@@ -262,29 +262,20 @@ function DayRow({
   async function save(next: Row) {
     const key = JSON.stringify(next);
     if (key === saved.current) return;
-    const empty =
-      !next.tin && !next.tout && !next.type && !next.bike && !next.comment;
-    const res = empty
-      ? await supabase
-          .from("entries")
-          .delete()
-          .eq("user_id", userId)
-          .eq("date", date)
-      : await supabase.from("entries").upsert(
-          {
-            user_id: userId,
-            date,
-            time_in: next.tin || null,
-            time_out: next.tout || null,
-            type: next.type,
-            bike: next.bike,
-            comment: next.comment,
-          },
-          { onConflict: "user_id,date" },
-        );
-    if (res.error) {
+    try {
+      await saveEntryFn({
+        data: {
+          date,
+          time_in: next.tin || null,
+          time_out: next.tout || null,
+          type: next.type,
+          comment: next.comment,
+          bike: next.bike,
+        },
+      });
+    } catch (err) {
       toast.error(
-        `Bewaren mislukt voor ${dayLabel(date)}: ${res.error.message}`,
+        `Bewaren mislukt voor ${dayLabel(date)}: ${err instanceof Error ? err.message : "onbekende fout"}`,
       );
       return;
     }

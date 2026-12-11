@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -6,8 +7,12 @@ import { FullPageMessage } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
+import { SESSION_KEY, useSession } from "@/lib/auth";
+import {
+  logoutFn,
+  startTotpSetupFn,
+  verifyTotpFn,
+} from "@/server/api.functions";
 
 export const Route = createFileRoute("/mfa")({
   head: () => ({
@@ -20,69 +25,45 @@ export const Route = createFileRoute("/mfa")({
 });
 
 function MfaPage() {
-  const auth = useAuth();
+  const session = useSession();
+  const qc = useQueryClient();
   const navigate = useNavigate();
   const started = useRef(false);
-  const [factorId, setFactorId] = useState<string | null>(null);
-  const [qr, setQr] = useState<string | null>(null);
-  const [secret, setSecret] = useState<string | null>(null);
+  const [setup, setSetup] = useState<{ qr: string; secret: string } | null>(
+    null,
+  );
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const info = session.data;
+  const needsSetup = !!info && !info.user.totpConfirmed;
+
   useEffect(() => {
-    if (auth.loading) return;
-    if (!auth.session) {
+    if (session.isLoading) return;
+    if (!info) {
       void navigate({ to: "/login" });
       return;
     }
-    if (auth.aal2) {
+    if (info.aal2) {
       void navigate({ to: "/" });
       return;
     }
-    if (started.current) return;
-    started.current = true;
-    void (async () => {
-      const { data, error } = await supabase.auth.mfa.listFactors();
-      if (error) {
-        toast.error(error.message);
-        return;
-      }
-      const verified = data.totp.find((f) => f.status === "verified");
-      if (verified) {
-        setFactorId(verified.id);
-        return;
-      }
-      // Een eerder, nooit bevestigd factor opruimen voor we een nieuwe maken.
-      for (const f of data.all.filter((x) => x.status === "unverified")) {
-        await supabase.auth.mfa.unenroll({ factorId: f.id });
-      }
-      const enr = await supabase.auth.mfa.enroll({
-        factorType: "totp",
-        friendlyName: "Werktijd",
-      });
-      if (enr.error) {
-        toast.error(enr.error.message);
-        return;
-      }
-      setFactorId(enr.data.id);
-      setQr(enr.data.totp.qr_code);
-      setSecret(enr.data.totp.secret);
-    })();
-  }, [auth.loading, auth.session, auth.aal2, navigate]);
+    if (needsSetup && !started.current) {
+      started.current = true;
+      startTotpSetupFn()
+        .then(setSetup)
+        .catch((err: unknown) =>
+          toast.error(err instanceof Error ? err.message : "Starten mislukt"),
+        );
+    }
+  }, [session.isLoading, info, needsSetup, navigate]);
 
   async function verify(e: FormEvent) {
     e.preventDefault();
-    if (!factorId) return;
     setBusy(true);
     try {
-      const ch = await supabase.auth.mfa.challenge({ factorId });
-      if (ch.error) throw ch.error;
-      const v = await supabase.auth.mfa.verify({
-        factorId,
-        challengeId: ch.data.id,
-        code: code.trim(),
-      });
-      if (v.error) throw v.error;
+      await verifyTotpFn({ data: { code } });
+      await qc.invalidateQueries({ queryKey: SESSION_KEY });
       void navigate({ to: "/" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Code onjuist");
@@ -92,8 +73,15 @@ function MfaPage() {
     }
   }
 
-  if (auth.loading || !factorId)
+  async function cancel() {
+    await logoutFn();
+    qc.clear();
+    void navigate({ to: "/login" });
+  }
+
+  if (session.isLoading || !info || (needsSetup && !setup)) {
     return <FullPageMessage>Laden…</FullPageMessage>;
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -106,24 +94,22 @@ function MfaPage() {
             Tweestapsverificatie
           </h1>
           <p className="text-sm text-muted-foreground">
-            {qr
+            {setup
               ? "Scan de QR-code met een authenticator-app (bv. Google Authenticator, Aegis of Microsoft Authenticator) en geef de code in."
               : "Geef de 6-cijferige code uit je authenticator-app in."}
           </p>
         </div>
-        {qr ? (
+        {setup ? (
           <div className="space-y-2">
             <img
-              src={qr}
+              src={setup.qr}
               alt="QR-code voor 2FA"
               className="mx-auto h-44 w-44 rounded bg-white p-2"
             />
-            {secret ? (
-              <p className="break-all text-center text-xs text-muted-foreground">
-                Lukt scannen niet? Sleutel:{" "}
-                <span className="font-mono">{secret}</span>
-              </p>
-            ) : null}
+            <p className="break-all text-center text-xs text-muted-foreground">
+              Lukt scannen niet? Sleutel:{" "}
+              <span className="font-mono">{setup.secret}</span>
+            </p>
           </div>
         ) : null}
         <div className="space-y-1.5">
@@ -149,10 +135,7 @@ function MfaPage() {
         <button
           type="button"
           className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
-          onClick={async () => {
-            await supabase.auth.signOut();
-            void navigate({ to: "/login" });
-          }}
+          onClick={cancel}
         >
           Uitloggen
         </button>

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -7,11 +7,16 @@ import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
-import { useRequireAal2 } from "@/lib/auth";
+import { SESSION_KEY, useRequireAal2 } from "@/lib/auth";
 import { toCsv } from "@/lib/calc";
 import { useProfile } from "@/lib/data";
 import { formatHM, parseHM } from "@/lib/dates";
+import {
+  changePasswordFn,
+  deleteOwnAccountFn,
+  exportEntriesFn,
+  updateProfileFn,
+} from "@/server/api.functions";
 
 export const Route = createFileRoute("/instellingen")({
   head: () => ({
@@ -29,20 +34,14 @@ export const Route = createFileRoute("/instellingen")({
 
 function InstellingenPage() {
   const auth = useRequireAal2();
-  if (!auth.ready || !auth.session)
+  if (!auth.ready || !auth.user)
     return <FullPageMessage>Laden…</FullPageMessage>;
   return (
-    <AppShell userId={auth.session.user.id}>
-      <Instellingen userId={auth.session.user.id} />
+    <AppShell user={auth.user}>
+      <Instellingen userId={auth.user.id} />
     </AppShell>
   );
 }
-
-// 38u-week = 7u36 per dag, 40u-week = 8u per dag.
-const SCHEDULES = [
-  { weekHours: 40, daily: 480, recup: 12 },
-  { weekHours: 38, daily: 456, recup: 0 },
-] as const;
 
 function Instellingen({ userId }: { userId: string }) {
   const qc = useQueryClient();
@@ -58,12 +57,12 @@ function Instellingen({ userId }: { userId: string }) {
   useEffect(() => {
     const p = profile.data;
     if (!p) return;
-    setName(p.display_name);
-    setWeek(Number(p.daily_minutes) === 456 ? 38 : 40);
-    setLeave(String(p.leave_days));
-    setCarry(formatHM(Number(p.carry_over_minutes)));
-    setKm(String(p.bike_km_one_way));
-    setRate(String(p.bike_rate));
+    setName(p.displayName);
+    setWeek(p.dailyMinutes === 456 ? 38 : 40);
+    setLeave(String(p.leaveDays));
+    setCarry(formatHM(p.carryOverMinutes));
+    setKm(String(p.bikeKmOneWay));
+    setRate(String(p.bikeRate));
   }, [profile.data]);
 
   async function save(e: FormEvent) {
@@ -76,37 +75,42 @@ function Instellingen({ userId }: { userId: string }) {
       return void toast.error("Overdracht moet er zo uitzien: 1:30 of -0:45");
     if ([leaveN, kmN, rateN].some((n) => Number.isNaN(n) || n < 0))
       return void toast.error("Controleer de getallen");
-    const sched = SCHEDULES.find((s) => s.weekHours === week)!;
     setBusy(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        display_name: name.trim(),
-        daily_minutes: sched.daily,
-        // Recup (12 dagen) enkel voor de 40-urenweek.
-        recup_days: sched.recup,
-        leave_days: leaveN,
-        carry_over_minutes: carryMin,
-        bike_km_one_way: kmN,
-        bike_rate: rateN,
-      })
-      .eq("id", userId);
-    setBusy(false);
-    if (error) return void toast.error(error.message);
-    toast.success("Instellingen bewaard");
-    void qc.invalidateQueries({ queryKey: ["profile", userId] });
+    try {
+      // De server zet bij 40u: 8u/dag + 12 recupdagen, bij 38u: 7u36/dag + geen recup.
+      await updateProfileFn({
+        data: {
+          displayName: name,
+          weekHours: week,
+          leaveDays: leaveN,
+          carryOverMinutes: carryMin,
+          bikeKmOneWay: kmN,
+          bikeRate: rateN,
+        },
+      });
+      toast.success("Instellingen bewaard");
+      void qc.invalidateQueries({ queryKey: ["profile", userId] });
+      void qc.invalidateQueries({ queryKey: SESSION_KEY });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Bewaren mislukt");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function download() {
     const p = profile.data;
     if (!p) return;
-    const { data, error } = await supabase
-      .from("entries")
-      .select("*")
-      .order("date");
-    if (error) return void toast.error(error.message);
+    let data;
+    try {
+      data = await exportEntriesFn();
+    } catch (err) {
+      return void toast.error(
+        err instanceof Error ? err.message : "Downloaden mislukt",
+      );
+    }
     // BOM zodat Excel de accenten goed leest; ';' als scheidingsteken voor Belgische instellingen.
-    const blob = new Blob(["﻿", toCsv(data, Number(p.daily_minutes))], {
+    const blob = new Blob(["﻿", toCsv(data, p.dailyMinutes)], {
       type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
@@ -211,6 +215,112 @@ function Instellingen({ userId }: { userId: string }) {
           Download CSV
         </Button>
       </section>
+
+      <PasswordSection />
+      <DeleteAccountSection />
     </div>
+  );
+}
+
+function PasswordSection() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await changePasswordFn({ data: { current, next } });
+      toast.success("Wachtwoord gewijzigd");
+      setCurrent("");
+      setNext("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Wijzigen mislukt");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3 border-t pt-6">
+      <h2 className="text-lg font-semibold">Wachtwoord wijzigen</h2>
+      <div className="space-y-1.5">
+        <Label htmlFor="cur">Huidig wachtwoord</Label>
+        <Input
+          id="cur"
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+          required
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="new">Nieuw wachtwoord (minstens 10 tekens)</Label>
+        <Input
+          id="new"
+          type="password"
+          autoComplete="new-password"
+          minLength={10}
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+          required
+        />
+      </div>
+      <Button type="submit" variant="outline" disabled={busy}>
+        Wijzigen
+      </Button>
+    </form>
+  );
+}
+
+function DeleteAccountSection() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (
+      !window.confirm(
+        "Je account en al je gegevens worden definitief verwijderd. Doorgaan?",
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      await deleteOwnAccountFn({ data: { password } });
+      qc.clear();
+      void navigate({ to: "/login" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Verwijderen mislukt");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-3 border-t pt-6">
+      <h2 className="text-lg font-semibold">Mijn account verwijderen</h2>
+      <p className="text-sm text-muted-foreground">
+        Verwijdert je account en al je ingevoerde dagen. Download eerst je
+        gegevens als je ze wilt bewaren.
+      </p>
+      <div className="space-y-1.5">
+        <Label htmlFor="delpw">Wachtwoord ter bevestiging</Label>
+        <Input
+          id="delpw"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+      </div>
+      <Button type="submit" variant="destructive" disabled={busy}>
+        Account verwijderen
+      </Button>
+    </form>
   );
 }

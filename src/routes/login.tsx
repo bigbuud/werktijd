@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -5,7 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
+import { SESSION_KEY } from "@/lib/auth";
+import { loginFn, registerFn } from "@/server/api.functions";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const [mode, setMode] = useState<"in" | "up">("in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -30,26 +33,13 @@ function LoginPage() {
     setBusy(true);
     try {
       if (mode === "up") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { display_name: name.trim() } },
-        });
-        if (error) throw error;
-        if (!data.session) {
-          toast.success(
-            "Account aangemaakt. Bevestig je e-mailadres via de mail en log daarna in.",
-          );
-          setMode("in");
-          return;
-        }
+        await registerFn({ data: { email, password, name } });
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) throw error;
+        await loginFn({ data: { email, password } });
       }
+      // Weggooien (niet "invalidate"): op deze pagina is er geen actieve sessie-query, dus de oude
+      // "niet ingelogd"-uitkomst zou blijven staan en /mfa meteen terug naar /login sturen.
+      qc.removeQueries({ queryKey: SESSION_KEY });
       void navigate({ to: "/mfa" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Er ging iets mis");
@@ -101,7 +91,7 @@ function LoginPage() {
             id="password"
             type="password"
             autoComplete={mode === "in" ? "current-password" : "new-password"}
-            minLength={10}
+            minLength={mode === "up" ? 10 : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

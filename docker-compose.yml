@@ -1,10 +1,38 @@
-# Draait de vooraf gebouwde image uit GitHub Container Registry.
-# Zet er een reverse proxy met HTTPS voor (bv. Caddy, Traefik of Synology Reverse Proxy):
-# inloggen en 2FA horen enkel over HTTPS te lopen.
+# Werktijd + eigen database. Kopieer .env.example naar .env en vul de waarden in.
+#
+# Zet er een reverse proxy met HTTPS voor (bv. Caddy, Traefik of de Synology Reverse Proxy
+# die ook de header X-Forwarded-Proto doorgeeft): inloggen en 2FA horen enkel over HTTPS te lopen.
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: werktijd-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: werktijd
+      POSTGRES_DB: werktijd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Zet POSTGRES_PASSWORD in .env}
+    volumes:
+      - werktijd-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U werktijd -d werktijd"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   werktijd:
     image: ghcr.io/bigbuud/werktijd:latest
     container_name: werktijd
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://werktijd:${POSTGRES_PASSWORD}@db:5432/werktijd
+      APP_SECRET: ${APP_SECRET:?Zet APP_SECRET in .env}
+      # Zet op false zodra al je collega's een account hebben.
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
     ports:
       - "3000:3000"
+
+volumes:
+  werktijd-db:
