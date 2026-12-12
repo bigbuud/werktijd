@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { TimeField } from "@/components/time-field";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
@@ -178,6 +179,22 @@ function Dagen({ userId }: { userId: string }) {
     if (small || !visible) el.scrollIntoView({ block: "center" });
   }, [ready, days]);
 
+  // Kleine samenvatting in de bovenbalk (gsm en pc), zodra de grote tegels uit beeld zijn.
+  const tilesRef = useRef<HTMLElement>(null);
+  const [tilesVisible, setTilesVisible] = useState(true);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById("header-summary")), []);
+  useEffect(() => {
+    const el = tilesRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => setTilesVisible(e?.isIntersecting ?? true),
+      { rootMargin: "-120px 0px 0px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ready]);
+
   if (profile.isLoading || entries.isLoading)
     return <div className="text-sm text-muted-foreground">Laden…</div>;
   if (profile.error || entries.error || !profile.data) {
@@ -203,9 +220,47 @@ function Dagen({ userId }: { userId: string }) {
     setMonth(d.getMonth());
   }
 
+  const bal = sum.balanceMinutes;
+  const mini: Array<{ k: string; v: string; cls?: string }> = [
+    {
+      k: "saldo",
+      v: fmtMinutes(bal) || "0:00",
+      cls: bal > 0 ? "text-positive" : bal < 0 ? "text-destructive" : "",
+    },
+    { k: "verlof", v: `${nr(sum.leaveLeft)} d` },
+    hasRecup
+      ? { k: "recup", v: `${nr(sum.recupLeft)} d` }
+      : { k: "ziek", v: `${nr(sum.sickDays)} d` },
+    { k: "fiets", v: euro.format(sum.bikePremium) },
+  ];
+
   return (
     <div className="space-y-6">
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      {slot && !tilesVisible
+        ? createPortal(
+            <div
+              aria-label="Overzicht"
+              className="mx-auto flex max-w-6xl justify-between gap-2 px-4 pb-2 text-xs animate-in fade-in slide-in-from-top-1 md:justify-start md:gap-3 md:text-sm"
+            >
+              {mini.map((m) => (
+                <span
+                  key={m.k}
+                  className="flex items-baseline gap-1 rounded-full bg-secondary px-2.5 py-1"
+                >
+                  <span className="text-muted-foreground">{m.k}</span>
+                  <span className={`font-bold tabular-nums ${m.cls ?? ""}`}>
+                    {m.v}
+                  </span>
+                </span>
+              ))}
+            </div>,
+            slot,
+          )
+        : null}
+      <section
+        ref={tilesRef}
+        className="grid grid-cols-2 gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr]"
+      >
         <Tile
           hero
           tone="sun"

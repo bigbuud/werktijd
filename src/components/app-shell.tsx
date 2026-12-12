@@ -146,6 +146,8 @@ export function AppShell({
             Uitloggen
           </Button>
         </div>
+        {/* Plek voor een kleine samenvatting (gsm en pc); de dagenpagina vult die in. */}
+        <div id="header-summary" />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </div>
