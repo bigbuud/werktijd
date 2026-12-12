@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { cacheDel, cacheGet, cacheSet, looksOffline, markReachable, withTimeout } from "@/lib/offline";
+import { cacheDel, cacheGet, cacheSet, looksOffline, markReachable, serverReachable, withTimeout } from "@/lib/offline";
 import { getSessionFn } from "@/server/api.functions";
 import type { SessionInfo } from "@/lib/types";
 
@@ -38,19 +38,31 @@ export function useSession() {
   return useQuery<SessionInfo | null>({
     queryKey: SESSION_KEY,
     queryFn: async () => {
+      // Een bewaarde kopie van de ingelogde gebruiker, zodat de app ook zonder server opent.
+      const offlineCopy = () => cacheGet<SessionInfo>("session") ?? sessionFromProfile();
       try {
         const s = await withTimeout(() => getSessionFn(), 6000);
-        markReachable(true);
-        // Een kopie van de ingelogde gebruiker, zodat de app ook zonder server opent.
-        if (s?.aal2) cacheSet("session", s);
-        else cacheDel("session");
-        return s;
-      } catch (e) {
-        if (await looksOffline(e)) {
+        // Alles behalve een echte sessie of null (bv. een foutpagina van een tussenserver) is geen antwoord van de app.
+        if (s !== null && !(typeof s === "object" && s && "user" in s && "aal2" in s)) {
+          throw new TypeError("Onverwacht antwoord van de server");
+        }
+        // "Niet ingelogd" geloven we pas als de server echt bereikbaar is: een tussenserver (Cloudflare,
+        // reverse proxy) kan ook een leeg of vreemd antwoord geven terwijl de app zelf uit staat.
+        if (!s && !(await serverReachable())) {
           markReachable(false);
-          const c = cacheGet<SessionInfo>("session") ?? sessionFromProfile();
+          const c = offlineCopy();
           if (c) return c;
         }
+        markReachable(true);
+        if (s?.aal2) cacheSet("session", s);
+        else if (s === null) cacheDel("session");
+        return s;
+      } catch (e) {
+        const off = await looksOffline(e);
+        if (off) markReachable(false);
+        // Liever de bewaarde gebruiker tonen dan onterecht naar het loginscherm sturen.
+        const c = offlineCopy();
+        if (c) return c;
         throw e;
       }
     },

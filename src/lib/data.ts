@@ -13,9 +13,15 @@ import {
 import { getEntriesFn, getProfileFn } from "@/server/api.functions";
 
 /** Haalt gegevens op; lukt dat niet door een verbindingsprobleem, dan de laatst bewaarde kopie. */
-export async function loadWithCache<T>(key: string, load: () => Promise<T>): Promise<T> {
+export async function loadWithCache<T>(
+  key: string,
+  load: () => Promise<T>,
+  valid: (v: unknown) => boolean = () => true,
+): Promise<T> {
   try {
     const v = await withTimeout(load, 6000);
+    // Een foutpagina van een tussenserver (Cloudflare, proxy) is geen antwoord van de app.
+    if (v === null || typeof v !== "object" || !valid(v)) throw new TypeError("Onverwacht antwoord van de server");
     markReachable(true);
     cacheSet(key, v);
     return v;
@@ -32,7 +38,11 @@ export async function loadWithCache<T>(key: string, load: () => Promise<T>): Pro
 export function useProfile(userId: string) {
   return useQuery({
     queryKey: ["profile", userId],
-    queryFn: () => loadWithCache(`profile:${userId}`, () => getProfileFn()),
+    queryFn: () => loadWithCache(
+        `profile:${userId}`,
+        () => getProfileFn(),
+        (v) => typeof (v as ProfileData).dailyMinutes === "number",
+      ),
   });
 }
 
@@ -41,7 +51,11 @@ export function useYearEntries(userId: string, year: number) {
     queryKey: ["entries", userId, year],
     queryFn: async () =>
       mergeQueue(
-        await loadWithCache(`entries:${userId}:${year}`, () => getEntriesFn({ data: { year } })),
+        await loadWithCache(
+          `entries:${userId}:${year}`,
+          () => getEntriesFn({ data: { year } }),
+          (v) => Array.isArray(v),
+        ),
         userId,
         year,
       ),
