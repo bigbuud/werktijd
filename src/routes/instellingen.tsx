@@ -229,6 +229,7 @@ function Instellingen({
 
       <PasswordSection />
       <TwoFactorSection on={totpOn} />
+      <OfflineSection />
       <DeleteAccountSection />
     </div>
   );
@@ -290,6 +291,46 @@ function PasswordSection() {
         Wijzigen
       </Button>
     </form>
+  );
+}
+
+/** Kan de app op dit toestel ook openen als de server uit staat? */
+function OfflineSection() {
+  const [st, setSt] = useState<"laden" | "nee" | "wacht" | "ja">("laden");
+  useEffect(() => {
+    let alive = true;
+    async function check() {
+      if (!window.isSecureContext || !("serviceWorker" in navigator)) {
+        if (alive) setSt("nee");
+        return;
+      }
+      let cached = false;
+      try {
+        cached = !!(await caches.match("/"));
+      } catch {
+        /* geen toegang tot de opslag */
+      }
+      if (alive) setSt(navigator.serviceWorker.controller && cached ? "ja" : "wacht");
+    }
+    void check();
+    const t = setInterval(() => void check(), 3000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+  const text = {
+    laden: "Even controleren…",
+    ja: "✅ Actief. De app opent ook als de server uit staat. Wat je dan invult wordt bewaard en later doorgestuurd.",
+    wacht:
+      "⏳ Wordt voorbereid. Laat de server aan staan en herlaad deze pagina één keer. Daarna opent de app ook zonder server.",
+    nee: "❌ Niet mogelijk op dit adres. Offline openen werkt enkel via https.",
+  }[st];
+  return (
+    <section className="space-y-2 border-t pt-6">
+      <h2 className="text-lg font-semibold">Offline gebruik</h2>
+      <p className="text-sm text-muted-foreground">{text}</p>
+    </section>
   );
 }
 

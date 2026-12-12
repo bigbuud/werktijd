@@ -122,19 +122,37 @@ function RootComponent() {
   // Service worker: bewaart de app op dit toestel, zodat ze ook opent als de server uit staat.
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
-    void navigator.serviceWorker
-      .register("/sw.js")
-      .then(() => navigator.serviceWorker.ready)
-      .then((reg) => {
-        // Alles wat deze pagina al geladen heeft, meteen laten bewaren (anders pas bij het volgende bezoek).
-        const urls = performance
-          .getEntriesByType("resource")
-          .map((e) => new URL(e.name))
-          .filter((u) => u.origin === location.origin && u.pathname.startsWith("/assets/"))
-          .map((u) => u.pathname);
-        reg.active?.postMessage({ type: "cache", urls: [...urls, location.pathname] });
-      })
-      .catch(() => undefined);
+    async function start() {
+      // De versie in de URL zorgt dat een eerder door Cloudflare bewaarde kopie niet meer gebruikt wordt.
+      const reg = await navigator.serviceWorker.register("/sw.js?v=4", { updateViaCache: "none" });
+      // Staat er nog een oudere versie actief, dan eerst de overgang naar de nieuwe afwachten
+      // (een bericht naar de oude versie zou die juist wakker houden).
+      const next = reg.installing ?? reg.waiting;
+      if (next && next.state !== "activated") {
+        next.postMessage({ type: "skip" });
+        await new Promise<void>((done) => {
+          const t = setTimeout(done, 10000);
+          next.addEventListener("statechange", () => {
+            if (next.state === "activated" || next.state === "redundant") {
+              clearTimeout(t);
+              done();
+            }
+          });
+        });
+      }
+      const ready = await navigator.serviceWorker.ready;
+      // Alles wat deze pagina al geladen heeft, meteen laten bewaren (anders pas bij het volgende bezoek).
+      const urls = performance
+        .getEntriesByType("resource")
+        .map((e) => new URL(e.name))
+        .filter((u) => u.origin === location.origin && u.pathname.startsWith("/assets/"))
+        .map((u) => u.pathname);
+      ready.active?.postMessage({
+        type: "cache",
+        urls: ["/", ...urls, ...(location.pathname === "/" ? [] : [location.pathname])],
+      });
+    }
+    void start().catch(() => undefined);
   }, []);
 
   return (

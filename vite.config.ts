@@ -21,6 +21,14 @@ export default defineConfig({
     viteReact(),
     tailwindcss(),
     // Node-server voor in de container: `node .output/server/index.mjs`.
-    nitro({ preset: "node-server" }),
+    // Achter Cloudflare mogen de service worker en het manifest nooit uit een tussenliggende cache komen,
+    // anders blijft een toestel uren de oude versie krijgen.
+    nitro({
+      preset: "node-server",
+      routeRules: {
+        "/sw.js": { headers: { "cache-control": "no-store" } },
+        "/site.webmanifest": { headers: { "cache-control": "no-cache" } },
+      },
+    }),
   ],
 });

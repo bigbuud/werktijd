@@ -20,6 +20,10 @@ self.addEventListener("activate", (event) => {
 
 // De pagina geeft door wat ze al geladen heeft, zodat dat meteen offline beschikbaar is.
 self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "skip") {
+    self.skipWaiting();
+    return;
+  }
   if (!event.data || event.data.type !== "cache") return;
   event.waitUntil(
     (async () => {
