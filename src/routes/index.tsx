@@ -5,6 +5,7 @@ import {
   applyInput,
   dequeueDate,
   enqueue,
+  isConfirmed,
   looksOffline,
   markReachable,
   withTimeout,
@@ -439,7 +440,9 @@ function DayRow({
       bike: next.bike,
     };
     try {
-      await withTimeout(() => saveEntryFn({ data: input }), 10000);
+      const r = await withTimeout(() => saveEntryFn({ data: input }), 10000);
+      // Alleen een echte bevestiging van de app telt: een foutpagina van een tussenserver is geen "opgeslagen".
+      if (!isConfirmed(r)) throw new TypeError("Geen bevestiging van de server");
       markReachable(true);
       dequeueDate(userId, date); // een oudere, nog wachtende versie van deze dag is nu achterhaald
     } catch (err) {

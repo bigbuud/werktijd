@@ -140,6 +140,19 @@ export function useOfflineState(): OfflineState {
 // ---- verbinding testen ----
 
 /** Geeft een fout als de server te lang niet antwoordt (bv. NAS uit): dan werken we offline verder. */
+/**
+ * Is dit een echte bevestiging van de app ({ ok: true })? Een foutpagina van een tussenserver (Cloudflare,
+ * proxy) komt soms als gewoon antwoord binnen (een Response-object met status 200) en is dat niet.
+ */
+export function isConfirmed(r: unknown): boolean {
+  return (
+    typeof r === "object" &&
+    r !== null &&
+    !(typeof Response !== "undefined" && r instanceof Response) &&
+    (r as { ok?: unknown }).ok === true
+  );
+}
+
 export function withTimeout<T>(run: () => Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const t = setTimeout(() => reject(new TypeError("Geen antwoord van de server")), ms);

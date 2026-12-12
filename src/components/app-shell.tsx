@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   cacheDel,
+  isConfirmed,
   clearLocalCaches,
   getOfflineState,
   refreshPending,
@@ -115,7 +116,11 @@ export function AppShell({
   useEffect(() => {
     refreshPending(user.id);
     async function run() {
-      const r = await syncNow(user.id, (i) => saveEntryFn({ data: i }));
+      const r = await syncNow(user.id, async (i) => {
+        const res = await saveEntryFn({ data: i });
+        if (!isConfirmed(res)) throw new TypeError("Geen bevestiging van de server");
+        return res;
+      });
       if (!r) return;
       if (r.loginNeeded) {
         // De server kent deze sessie niet meer: opnieuw inloggen. De wachtende wijzigingen blijven bewaard
