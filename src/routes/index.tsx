@@ -1,4 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  Bike,
+  BatteryMedium,
+  CalendarDays,
+  Clock,
+  Droplet,
+  House,
+  Thermometer,
+  TreePalm,
+  type LucideIcon,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CommentField } from "@/components/comment-field";
 import {
@@ -58,69 +69,89 @@ function DagenPage() {
   );
 }
 
-type Tone = "sun" | "sky" | "lilac" | "peach" | "white";
+type Tone = "dark" | "white";
 const TONES: Record<Tone, string> = {
-  sun: "bg-sun text-sun-foreground",
-  sky: "bg-sky text-foreground",
-  lilac: "bg-lilac text-foreground",
-  peach: "bg-peach text-foreground",
+  dark: "bg-primary text-primary-foreground",
   white: "border-2 bg-card text-foreground",
 };
+
+/** Batterij voor recup: elk blokje is een dag, gevuld = nog over. */
+function BatteryGauge({ total, left }: { total: number; left: number }) {
+  const cells = Math.max(1, Math.round(total));
+  const low = left <= 2;
+  return (
+    <div
+      role="img"
+      aria-label={`${left} van ${total} recupdagen over`}
+      className="mt-3 flex items-center"
+    >
+      <div className="flex h-6 flex-1 gap-[3px] rounded-md border-2 border-foreground/70 p-[3px]">
+        {Array.from({ length: cells }, (_, i) => {
+          const fill = Math.min(Math.max(left - i, 0), 1);
+          return (
+            <span key={i} className="relative flex-1 overflow-hidden rounded-[2px] bg-foreground/10">
+              <span
+                className={`absolute inset-y-0 left-0 ${low ? "bg-destructive" : "bg-primary"}`}
+                style={{ width: `${fill * 100}%` }}
+              />
+            </span>
+          );
+        })}
+      </div>
+      <span aria-hidden="true" className="ml-0.5 h-3 w-1 rounded-r-sm bg-foreground/70" />
+    </div>
+  );
+}
 
 function Tile({
   label,
   value,
   sub,
-  emoji,
+  icon: Icon,
   tone,
   hero,
   wide,
   progress,
+  battery,
 }: {
   label: string;
   value: string;
   sub?: string | undefined;
-  emoji: string;
+  icon: LucideIcon;
   tone: Tone;
   hero?: boolean;
   wide?: boolean;
   /** 0 tot 1: hoeveel van het totaal al genomen is. */
   progress?: number | undefined;
+  battery?: { total: number; left: number } | undefined;
 }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-3xl p-4 md:p-5 ${TONES[tone]} ${
+      className={`relative overflow-hidden rounded-2xl p-4 md:p-5 ${TONES[tone]} ${
         hero || wide ? "col-span-2 md:col-span-1" : ""
       }`}
     >
-      {hero ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/35"
-        />
-      ) : null}
-      <div className="relative flex items-center gap-2 text-sm font-semibold opacity-80">
-        <span aria-hidden="true" className="text-lg leading-none">
-          {emoji}
-        </span>
+      <div className="flex items-center gap-2 text-sm font-semibold opacity-80">
+        <Icon aria-hidden="true" className="h-4 w-4" />
         {label}
       </div>
       <div
-        className={`relative mt-1 font-display font-semibold tabular-nums ${
+        className={`mt-1 font-display font-semibold tabular-nums ${
           hero ? "text-6xl" : "text-4xl"
         }`}
       >
         {value}
       </div>
+      {battery ? <BatteryGauge total={battery.total} left={battery.left} /> : null}
       {progress !== undefined ? (
-        <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10">
+        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10">
           <div
             className="h-full rounded-full bg-primary"
             style={{ width: `${Math.min(Math.max(progress, 0), 1) * 100}%` }}
           />
         </div>
       ) : null}
-      {sub ? <div className="relative mt-2 text-sm opacity-75">{sub}</div> : null}
+      {sub ? <div className="mt-2 text-sm opacity-75">{sub}</div> : null}
     </div>
   );
 }
@@ -132,15 +163,15 @@ function balanceNote(min: number): string {
   return "Mooi in balans.";
 }
 
-/** Emoji per daltype, naast de datum. */
-function emojiOf(type: string): string {
-  if (type.startsWith("verlof")) return "🏖️";
-  if (type.startsWith("recup")) return "🔋";
-  if (type.startsWith("ziek")) return "🤒";
-  if (type.startsWith("donatie")) return "🩸";
-  if (type.startsWith("thuiswerk")) return "🏠";
-  if (type) return "📅";
-  return "";
+/** Klein icoon per daltype, naast de datum. */
+function iconOf(type: string): LucideIcon | null {
+  if (type.startsWith("verlof")) return TreePalm;
+  if (type.startsWith("recup")) return BatteryMedium;
+  if (type.startsWith("ziek")) return Thermometer;
+  if (type.startsWith("donatie")) return Droplet;
+  if (type.startsWith("thuiswerk")) return House;
+  if (type) return CalendarDays;
+  return null;
 }
 
 /** Kleur van een daltype, voor de streep links van elke dag. */
@@ -275,8 +306,8 @@ function Dagen({ userId }: { userId: string }) {
       >
         <Tile
           hero
-          tone="sun"
-          emoji="⏱️"
+          tone="dark"
+          icon={Clock}
           label="Je tijdssaldo"
           value={fmtMinutes(sum.balanceMinutes) || "0:00"}
           sub={`${balanceNote(sum.balanceMinutes)}${
@@ -284,8 +315,8 @@ function Dagen({ userId }: { userId: string }) {
           }`}
         />
         <Tile
-          tone="sky"
-          emoji="🏖️"
+          tone="white"
+          icon={TreePalm}
           label="Verlof over"
           value={`${nr(sum.leaveLeft)} d`}
           progress={settings.leave_days ? sum.leaveTaken / settings.leave_days : undefined}
@@ -293,20 +324,20 @@ function Dagen({ userId }: { userId: string }) {
         />
         {hasRecup ? (
           <Tile
-            tone="lilac"
-            emoji="🔋"
+            tone="white"
+            icon={BatteryMedium}
             label="Recup over"
             value={`${nr(sum.recupLeft)} d`}
-            progress={settings.recup_days ? sum.recupTaken / settings.recup_days : undefined}
+            battery={settings.recup_days ? { total: settings.recup_days, left: sum.recupLeft } : undefined}
             sub={`${nr(sum.recupTaken)} genomen van ${nr(settings.recup_days)}`}
           />
         ) : (
-          <Tile tone="lilac" emoji="🤒" label="Ziektedagen" value={nr(sum.sickDays)} />
+          <Tile tone="white" icon={Thermometer} label="Ziektedagen" value={nr(sum.sickDays)} />
         )}
         <Tile
           wide={hasRecup}
-          tone="peach"
-          emoji="🚲"
+          tone="white"
+          icon={Bike}
           label="Fietspremie"
           value={euro.format(sum.bikePremium)}
           sub={`${sum.bikeDays} dagen · ${nr(sum.bikeKm)} km`}
@@ -501,11 +532,12 @@ function DayRow({
     >
       <div className="col-span-3 whitespace-nowrap text-base font-semibold md:order-1 md:col-span-1 md:text-sm md:font-medium">
         {dayLabel(date)}
-        {emojiOf(row.type) ? (
-          <span aria-hidden="true" className="ml-1.5 text-base">
-            {emojiOf(row.type)}
-          </span>
-        ) : null}
+        {(() => {
+          const Icon = iconOf(row.type);
+          return Icon ? (
+            <Icon aria-hidden="true" className="ml-1.5 inline h-4 w-4 align-[-2px] text-muted-foreground" />
+          ) : null;
+        })()}
         {isToday ? (
           <span className="ml-2 inline-block -rotate-3 rounded-full bg-sun px-2 py-0.5 align-middle text-[11px] font-bold text-sun-foreground">
             vandaag

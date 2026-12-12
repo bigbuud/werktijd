@@ -325,10 +325,10 @@ function OfflineSection() {
   }, []);
   const text = {
     laden: "Even controleren…",
-    ja: "✅ Actief. De app opent ook als de server uit staat. Wat je dan invult wordt bewaard en later doorgestuurd.",
+    ja: "Actief. De app opent ook als de server uit staat. Wat je dan invult wordt bewaard en later doorgestuurd.",
     wacht:
-      "⏳ Wordt voorbereid. Laat de server aan staan en herlaad deze pagina één keer. Daarna opent de app ook zonder server.",
-    nee: "❌ Niet mogelijk op dit adres. Offline openen werkt enkel via https.",
+      "Wordt voorbereid. Laat de server aan staan en herlaad deze pagina één keer. Daarna opent de app ook zonder server.",
+    nee: "Niet mogelijk op dit adres. Offline openen werkt enkel via https.",
   }[st];
   return (
     <section className="space-y-2 border-t pt-6">
