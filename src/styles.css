@@ -83,42 +83,42 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Rustig: neutraal papier, bosgroen uit het logo en een gele accentkleur. */
+/* Speels: muntgroen papier, bosgroen uit het logo, zonnig geel en pastelkleuren per tegel. */
 :root {
   --radius: 1rem;
-  --background: oklch(0.982 0.004 130);
+  --background: oklch(0.975 0.022 150);
   --foreground: oklch(0.27 0.055 160);
-  --card: oklch(1 0 0);
+  --card: oklch(1 0.004 150);
   --card-foreground: oklch(0.27 0.055 160);
-  --popover: oklch(1 0 0);
+  --popover: oklch(1 0.004 150);
   --popover-foreground: oklch(0.27 0.055 160);
   --primary: oklch(0.4 0.1 158);
   --primary-foreground: oklch(0.985 0.01 120);
-  --secondary: oklch(0.955 0.006 140);
+  --secondary: oklch(0.95 0.03 150);
   --secondary-foreground: oklch(0.3 0.06 160);
-  --muted: oklch(0.96 0.005 140);
-  --muted-foreground: oklch(0.48 0.025 160);
+  --muted: oklch(0.955 0.02 150);
+  --muted-foreground: oklch(0.47 0.045 160);
   --accent: oklch(0.92 0.13 98);
   --accent-foreground: oklch(0.3 0.07 120);
   --destructive: oklch(0.58 0.2 25);
   --destructive-foreground: oklch(0.985 0.01 120);
   --positive: oklch(0.48 0.14 155);
-  --border: oklch(0.9 0.006 140);
-  --input: oklch(0.84 0.008 140);
+  --border: oklch(0.9 0.025 150);
+  --input: oklch(0.85 0.03 150);
   --ring: oklch(0.55 0.14 155);
   --sun: oklch(0.88 0.17 96);
   --sun-foreground: oklch(0.28 0.06 120);
   --sky: oklch(0.93 0.05 225);
   --lilac: oklch(0.93 0.05 305);
   --peach: oklch(0.94 0.07 60);
-  --t-verlof: oklch(0.6 0.09 235);
-  --t-recup: oklch(0.4 0.1 158);
-  --t-ziek: oklch(0.72 0.13 75);
-  --t-donatie: oklch(0.55 0.16 25);
-  --t-thuis: oklch(0.62 0.06 185);
-  --t-overig: oklch(0.7 0.01 160);
+  --t-verlof: oklch(0.74 0.12 230);
+  --t-recup: oklch(0.65 0.17 305);
+  --t-ziek: oklch(0.8 0.16 75);
+  --t-donatie: oklch(0.66 0.2 12);
+  --t-thuis: oklch(0.7 0.13 185);
+  --t-overig: oklch(0.7 0.05 160);
   --chart-1: oklch(0.4 0.1 158); --chart-2: oklch(0.88 0.17 96); --chart-3: oklch(0.58 0.2 25); --chart-4: oklch(0.65 0.17 305); --chart-5: oklch(0.47 0.045 160);
-  --sidebar: oklch(0.96 0.006 140); --sidebar-foreground: oklch(0.27 0.055 160); --sidebar-primary: oklch(0.4 0.1 158); --sidebar-primary-foreground: oklch(0.985 0.01 120); --sidebar-accent: oklch(0.92 0.13 98); --sidebar-accent-foreground: oklch(0.3 0.07 120); --sidebar-border: oklch(0.9 0.006 140); --sidebar-ring: oklch(0.55 0.14 155);
+  --sidebar: oklch(0.96 0.02 150); --sidebar-foreground: oklch(0.27 0.055 160); --sidebar-primary: oklch(0.4 0.1 158); --sidebar-primary-foreground: oklch(0.985 0.01 120); --sidebar-accent: oklch(0.92 0.13 98); --sidebar-accent-foreground: oklch(0.3 0.07 120); --sidebar-border: oklch(0.9 0.025 150); --sidebar-ring: oklch(0.55 0.14 155);
 }
 
 @layer base {

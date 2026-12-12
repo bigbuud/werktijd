@@ -69,9 +69,12 @@ function DagenPage() {
   );
 }
 
-type Tone = "dark" | "white";
+type Tone = "sun" | "sky" | "lilac" | "peach" | "white";
 const TONES: Record<Tone, string> = {
-  dark: "bg-primary text-primary-foreground",
+  sun: "bg-sun text-sun-foreground",
+  sky: "bg-sky text-foreground",
+  lilac: "bg-lilac text-foreground",
+  peach: "bg-peach text-foreground",
   white: "border-2 bg-card text-foreground",
 };
 
@@ -83,7 +86,7 @@ function BatteryGauge({ total, left }: { total: number; left: number }) {
     <div
       role="img"
       aria-label={`${left} van ${total} recupdagen over`}
-      className="mt-3 flex items-center"
+      className="relative mt-3 flex items-center"
     >
       <div className="flex h-6 flex-1 gap-[3px] rounded-md border-2 border-foreground/70 p-[3px]">
         {Array.from({ length: cells }, (_, i) => {
@@ -127,16 +130,22 @@ function Tile({
 }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl p-4 md:p-5 ${TONES[tone]} ${
+      className={`relative overflow-hidden rounded-3xl p-4 md:p-5 ${TONES[tone]} ${
         hero || wide ? "col-span-2 md:col-span-1" : ""
       }`}
     >
-      <div className="flex items-center gap-2 text-sm font-semibold opacity-80">
+      {hero ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/35"
+        />
+      ) : null}
+      <div className="relative flex items-center gap-2 text-sm font-semibold opacity-80">
         <Icon aria-hidden="true" className="h-4 w-4" />
         {label}
       </div>
       <div
-        className={`mt-1 font-display font-semibold tabular-nums ${
+        className={`relative mt-1 font-display font-semibold tabular-nums ${
           hero ? "text-6xl" : "text-4xl"
         }`}
       >
@@ -144,14 +153,14 @@ function Tile({
       </div>
       {battery ? <BatteryGauge total={battery.total} left={battery.left} /> : null}
       {progress !== undefined ? (
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10">
+        <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10">
           <div
             className="h-full rounded-full bg-primary"
             style={{ width: `${Math.min(Math.max(progress, 0), 1) * 100}%` }}
           />
         </div>
       ) : null}
-      {sub ? <div className="mt-2 text-sm opacity-75">{sub}</div> : null}
+      {sub ? <div className="relative mt-2 text-sm opacity-75">{sub}</div> : null}
     </div>
   );
 }
@@ -306,7 +315,7 @@ function Dagen({ userId }: { userId: string }) {
       >
         <Tile
           hero
-          tone="dark"
+          tone="sun"
           icon={Clock}
           label="Je tijdssaldo"
           value={fmtMinutes(sum.balanceMinutes) || "0:00"}
@@ -315,7 +324,7 @@ function Dagen({ userId }: { userId: string }) {
           }`}
         />
         <Tile
-          tone="white"
+          tone="sky"
           icon={TreePalm}
           label="Verlof over"
           value={`${nr(sum.leaveLeft)} d`}
@@ -324,7 +333,7 @@ function Dagen({ userId }: { userId: string }) {
         />
         {hasRecup ? (
           <Tile
-            tone="white"
+            tone="lilac"
             icon={BatteryMedium}
             label="Recup over"
             value={`${nr(sum.recupLeft)} d`}
@@ -332,11 +341,11 @@ function Dagen({ userId }: { userId: string }) {
             sub={`${nr(sum.recupTaken)} genomen van ${nr(settings.recup_days)}`}
           />
         ) : (
-          <Tile tone="white" icon={Thermometer} label="Ziektedagen" value={nr(sum.sickDays)} />
+          <Tile tone="lilac" icon={Thermometer} label="Ziektedagen" value={nr(sum.sickDays)} />
         )}
         <Tile
           wide={hasRecup}
-          tone="white"
+          tone="peach"
           icon={Bike}
           label="Fietspremie"
           value={euro.format(sum.bikePremium)}
