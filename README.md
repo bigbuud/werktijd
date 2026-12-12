@@ -11,6 +11,7 @@ verlof, recup, ziekte, bloeddonatie en fietsdagen met fietspremie. Alles draait 
 - Een halve ziektedag (`ziek 1/2`) telt als hele dag voor de ziekteteller.
 - Fietspremie = km enkele rit × 2 × tarief × aantal fietsdagen.
 - Elke gebruiker kan zijn eigen gegevens downloaden (CSV).
+- Elke gebruiker kan zijn Excel-werkboek (blad "2026") importeren via Instellingen. Het bestand wordt in de browser gelezen en pas na bevestiging bewaard.
 
 ## Beveiliging en privacy
 

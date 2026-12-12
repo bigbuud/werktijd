@@ -9,15 +9,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SESSION_KEY, useRequireAal2 } from "@/lib/auth";
 import { toCsv } from "@/lib/calc";
-import { useProfile } from "@/lib/data";
+import { useProfile, useYearEntries } from "@/lib/data";
+import { readWorkbook, type ImportResult } from "@/lib/excel-import";
 import { formatHM, parseHM } from "@/lib/dates";
-import { clearLocalCaches } from "@/lib/offline";
+import { clearLocalCaches, isConfirmed, useOfflineState } from "@/lib/offline";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
 import {
   changePasswordFn,
   deleteOwnAccountFn,
   disableTotpFn,
   exportEntriesFn,
+  importEntriesFn,
   startTotpSetupFn,
   updateProfileFn,
   verifyTotpFn,
@@ -226,6 +228,8 @@ function Instellingen({
           Download CSV
         </Button>
       </section>
+
+      <ImportSection userId={userId} />
 
       <PasswordSection />
       <TwoFactorSection on={totpOn} />
@@ -536,5 +540,141 @@ function DeleteAccountSection() {
         Account verwijderen
       </Button>
     </form>
+  );
+}
+
+function ImportSection({ userId }: { userId: string }) {
+  const qc = useQueryClient();
+  const net = useOfflineState();
+  const existing = useYearEntries(userId, 2026);
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [overwrite, setOverwrite] = useState(false);
+  const [takeProfile, setTakeProfile] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  async function onFile(file: File | undefined) {
+    setResult(null);
+    if (!file) return;
+    setBusy(true);
+    try {
+      const r = await readWorkbook(file, 2026);
+      setFileName(file.name);
+      setResult(r);
+      if (r.entries.length === 0) toast.error("Geen ingevulde dagen van 2026 gevonden in dit bestand.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error && err.message.startsWith("Geen blad")
+          ? err.message
+          : "Dit bestand kan ik niet lezen. Kies je Excel-werkboek (.xlsx of .xlsm).",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const have = new Map((existing.data ?? []).map((e) => [e.date, e]));
+  const fresh = result ? result.entries.filter((e) => !have.has(e.date)) : [];
+  const taken = result ? result.entries.length - fresh.length : 0;
+  const toSend = result ? (overwrite ? result.entries : fresh) : [];
+  const hasProfile = !!result && (result.carryOverMinutes !== null || result.bikeKmOneWay !== null);
+
+  async function run() {
+    if (!result) return;
+    setBusy(true);
+    try {
+      const r = await importEntriesFn({
+        data: {
+          entries: toSend,
+          overwrite,
+          carryOverMinutes: takeProfile ? result.carryOverMinutes : null,
+          bikeKmOneWay: takeProfile ? result.bikeKmOneWay : null,
+        },
+      });
+      if (!isConfirmed(r)) throw new Error("Geen bevestiging van de server");
+      toast.success(`${(r as { imported: number }).imported} dagen overgenomen uit je Excel.`);
+      setResult(null);
+      await qc.invalidateQueries({ queryKey: ["entries", userId] });
+      await qc.invalidateQueries({ queryKey: ["profile", userId] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Importeren mislukt");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="space-y-3 border-t pt-6">
+      <h2 className="text-lg font-semibold">Excel overnemen (2026)</h2>
+      <p className="text-sm text-muted-foreground">
+        Kies je Excel-werkboek met een blad &quot;2026&quot;. Het bestand wordt in je browser gelezen en
+        pas na jouw bevestiging bewaard. Enkel de ingevulde dagen van 2026 worden overgenomen.
+      </p>
+      <Input
+        type="file"
+        accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12"
+        disabled={busy || net.offline}
+        onChange={(e) => {
+          void onFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {net.offline ? (
+        <p className="text-sm text-muted-foreground">Importeren kan pas als de server bereikbaar is.</p>
+      ) : null}
+
+      {result && result.entries.length > 0 ? (
+        <div className="space-y-3 rounded-2xl border bg-card p-4 text-sm">
+          <p className="font-medium">{fileName}</p>
+          <ul className="list-inside list-disc space-y-0.5">
+            <li>{result.entries.length} ingevulde dagen gevonden</li>
+            <li>{fresh.length} nieuw</li>
+            <li>
+              {taken} staan al in de app{overwrite ? " (worden overschreven)" : " (blijven ongewijzigd)"}
+            </li>
+          </ul>
+          {result.warnings.length > 0 ? (
+            <details className="text-muted-foreground">
+              <summary className="cursor-pointer">{result.warnings.length} opmerking(en)</summary>
+              <ul className="mt-1 list-inside list-disc">
+                {result.warnings.slice(0, 20).map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          {taken > 0 ? (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} />
+              Dagen die al in de app staan overschrijven
+            </label>
+          ) : null}
+          {hasProfile ? (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={takeProfile}
+                onChange={(e) => setTakeProfile(e.target.checked)}
+              />
+              <span>
+                Ook overnemen:
+                {result.carryOverMinutes !== null
+                  ? ` overdracht vorig jaar (${result.carryOverMinutes < 0 ? "-" : ""}${formatHM(Math.abs(result.carryOverMinutes))})`
+                  : ""}
+                {result.bikeKmOneWay !== null ? ` · ${result.bikeKmOneWay} km thuis-werk (enkel)` : ""}
+              </span>
+            </label>
+          ) : null}
+          <div className="flex gap-2">
+            <Button onClick={() => void run()} disabled={busy || net.offline || (toSend.length === 0 && !(hasProfile && takeProfile))}>
+              {toSend.length > 0 ? `${toSend.length} dagen importeren` : "Importeren"}
+            </Button>
+            <Button variant="outline" onClick={() => setResult(null)} disabled={busy}>
+              Annuleren
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }

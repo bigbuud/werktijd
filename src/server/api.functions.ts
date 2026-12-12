@@ -337,6 +337,57 @@ export const saveEntryFn = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export const importEntriesFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      entries: z
+        .array(
+          z.object({
+            date: dateStr.refine((d) => d.startsWith("2026-"), "Enkel 2026"),
+            time_in: timeStr,
+            time_out: timeStr,
+            type: z.string().refine((t) => ALL_TYPES.includes(t), "Onbekend type"),
+            comment: z.string().max(500),
+            bike: z.boolean(),
+          }),
+        )
+        .max(400),
+      overwrite: z.boolean(),
+      carryOverMinutes: z.number().int().min(-100_000).max(100_000).nullable(),
+      bikeKmOneWay: z.number().min(0).max(500).nullable(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const s = await requireAal2();
+    const sql = await db();
+    let imported = 0;
+    await sql.begin(async (tx) => {
+      for (const e of data.entries) {
+        const rows = data.overwrite
+          ? await tx`
+              insert into entries (user_id, date, time_in, time_out, type, comment, bike)
+              values (${s.user.id}, ${e.date}::date, ${e.time_in}, ${e.time_out}, ${e.type}, ${e.comment}, ${e.bike})
+              on conflict (user_id, date) do update set
+                time_in = excluded.time_in, time_out = excluded.time_out, type = excluded.type,
+                comment = excluded.comment, bike = excluded.bike
+              returning 1`
+          : await tx`
+              insert into entries (user_id, date, time_in, time_out, type, comment, bike)
+              values (${s.user.id}, ${e.date}::date, ${e.time_in}, ${e.time_out}, ${e.type}, ${e.comment}, ${e.bike})
+              on conflict (user_id, date) do nothing
+              returning 1`;
+        imported += rows.length;
+      }
+      if (data.carryOverMinutes !== null) {
+        await tx`update users set carry_over_minutes = ${data.carryOverMinutes} where id = ${s.user.id}`;
+      }
+      if (data.bikeKmOneWay !== null) {
+        await tx`update users set bike_km_one_way = ${data.bikeKmOneWay} where id = ${s.user.id}`;
+      }
+    });
+    return { ok: true as const, imported };
+  });
+
 export const exportEntriesFn = createServerFn({ method: "GET" }).handler(
   async (): Promise<EntryRow[]> => {
     const s = await requireAal2();
