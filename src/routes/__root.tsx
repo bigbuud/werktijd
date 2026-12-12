@@ -3,7 +3,6 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
-  useRouter,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -35,36 +34,49 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
+function ErrorComponent({ error }: ErrorComponentProps) {
   console.error(error);
-  const router = useRouter();
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const btn =
+    "inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-medium transition-colors";
+
+  // Alles op dit toestel wissen (offline-kopie en service worker) en vers laden: werkt alleen met verbinding.
+  async function fresh() {
+    try {
+      const regs = await navigator.serviceWorker?.getRegistrations();
+      await Promise.all((regs ?? []).map((r) => r.unregister()));
+      for (const k of await caches.keys()) await caches.delete(k);
+    } catch {
+      /* negeren */
+    }
+    location.reload();
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+        <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
+          Deze pagina kon niet laden
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Er ging iets mis. Probeer de pagina opnieuw te laden. Lukt dat niet, dan kun je de offline-kopie
+          verversen (daarvoor heb je verbinding nodig).
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            onClick={() => location.reload()}
+            className={`${btn} bg-primary text-primary-foreground hover:bg-primary/90`}
           >
-            Try again
+            Opnieuw laden
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          <button
+            onClick={() => void fresh()}
+            className={`${btn} border border-input bg-background text-foreground hover:bg-accent`}
           >
-            Go home
-          </a>
+            Offline-kopie verversen
+          </button>
         </div>
+        <p className="mt-6 break-words text-xs text-muted-foreground/70">{detail}</p>
       </div>
     </div>
   );

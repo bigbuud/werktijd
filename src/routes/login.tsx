@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { looksOffline } from "@/lib/offline";
 
 import { AuthLayout } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,11 @@ function LoginPage() {
       qc.removeQueries({ queryKey: SESSION_KEY });
       void navigate({ to: needs2fa ? "/mfa" : "/" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Er ging iets mis");
+      if (await looksOffline(err)) {
+        toast.error("Geen verbinding met de server. Inloggen kan pas als de server weer bereikbaar is.");
+      } else {
+        toast.error(err instanceof Error ? err.message : "Er ging iets mis");
+      }
     } finally {
       setBusy(false);
     }

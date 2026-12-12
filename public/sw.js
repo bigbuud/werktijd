@@ -1,11 +1,14 @@
 /* Werktijd service worker: de app (pagina's en bestanden) bewaren zodat ze ook opent als de server uit staat.
    Gegevens van gebruikers gaan nooit door deze cache: serverfuncties en alles met ?ping gaan altijd rechtstreeks naar het netwerk. */
-const VERSION = "v3";
+const VERSION = "v4";
 const ASSETS = `werktijd-assets-${VERSION}`;
 const PAGES = `werktijd-pages-${VERSION}`;
 const STATIC = `werktijd-static-${VERSION}`;
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(precache(["/"]));
+});
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -18,6 +21,42 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Bewaart een bestand en alles waar het naar verwijst (scripts, stijlen, lettertypes), zodat de hele app offline kan.
+async function precache(urls) {
+  const seen = new Set();
+  const queue = [...urls];
+  while (queue.length && seen.size < 200) {
+    const url = queue.shift();
+    if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//") || seen.has(url)) continue;
+    seen.add(url);
+    const isAsset = url.startsWith("/assets/");
+    const cache = await caches.open(isAsset ? ASSETS : PAGES);
+    let res = await cache.match(url);
+    try {
+      if (!res) {
+        const fresh = await fetch(url, { credentials: "same-origin" });
+        if (!fresh.ok || fresh.redirected) continue;
+        await cache.put(url, fresh.clone());
+        res = fresh;
+      } else if (!isAsset) {
+        continue;
+      }
+      const type = res.headers.get("content-type") || "";
+      if (/html|javascript|css/.test(type)) {
+        const text = await res.clone().text();
+        for (const m of text.matchAll(/\/?assets\/[\w.-]+\.(?:js|css|woff2)/g)) {
+          queue.push(m[0].startsWith("/") ? m[0] : "/" + m[0]);
+        }
+        if (/javascript|css/.test(type)) {
+          for (const m of text.matchAll(/["'(]\.\/([\w.-]+\.(?:js|css|woff2))/g)) queue.push("/assets/" + m[1]);
+        }
+      }
+    } catch {
+      /* offline: later opnieuw */
+    }
+  }
+}
+
 // De pagina geeft door wat ze al geladen heeft, zodat dat meteen offline beschikbaar is.
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "skip") {
@@ -25,22 +64,7 @@ self.addEventListener("message", (event) => {
     return;
   }
   if (!event.data || event.data.type !== "cache") return;
-  event.waitUntil(
-    (async () => {
-      for (const url of event.data.urls || []) {
-        if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) continue;
-        const isAsset = url.startsWith("/assets/");
-        const cache = await caches.open(isAsset ? ASSETS : PAGES);
-        if (await cache.match(url)) continue;
-        try {
-          const res = await fetch(url, { credentials: "same-origin" });
-          if (res.ok && !res.redirected) await cache.put(url, res);
-        } catch {
-          /* offline: later opnieuw */
-        }
-      }
-    })(),
-  );
+  event.waitUntil(precache(event.data.urls || []));
 });
 
 function timeout(ms) {
