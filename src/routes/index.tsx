@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { CommentField } from "@/components/comment-field";
 import { TimeField } from "@/components/time-field";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -537,13 +538,11 @@ function DayRow({
         />
         <span className="md:hidden">Fiets</span>
       </label>
-      <input
-        type="text"
-        placeholder="Opmerking"
-        aria-label={`Opmerking voor ${dayLabel(date)}`}
+      <CommentField
+        label={`Opmerking voor ${dayLabel(date)}`}
         className={`${field} col-span-4 md:order-8 md:col-span-1`}
         value={row.comment}
-        onChange={(e) => change({ comment: e.target.value }, false)}
+        onChange={(v) => change({ comment: v }, false)}
         onBlur={() => void save(row)}
       />
     </div>
