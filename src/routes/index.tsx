@@ -44,10 +44,21 @@ function DagenPage() {
   );
 }
 
+type Tone = "sun" | "sky" | "lilac" | "peach" | "white";
+const TONES: Record<Tone, string> = {
+  sun: "bg-sun text-sun-foreground",
+  sky: "bg-sky text-foreground",
+  lilac: "bg-lilac text-foreground",
+  peach: "bg-peach text-foreground",
+  white: "border-2 bg-card text-foreground",
+};
+
 function Tile({
   label,
   value,
   sub,
+  emoji,
+  tone,
   hero,
   wide,
   progress,
@@ -55,6 +66,8 @@ function Tile({
   label: string;
   value: string;
   sub?: string | undefined;
+  emoji: string;
+  tone: Tone;
   hero?: boolean;
   wide?: boolean;
   /** 0 tot 1: hoeveel van het totaal al genomen is. */
@@ -62,41 +75,58 @@ function Tile({
 }) {
   return (
     <div
-      className={`rounded-2xl p-4 md:p-5 ${
-        hero
-          ? "col-span-2 bg-primary text-primary-foreground md:col-span-1"
-          : `border bg-card ${wide ? "col-span-2 md:col-span-1" : ""}`
+      className={`relative overflow-hidden rounded-3xl p-4 md:p-5 ${TONES[tone]} ${
+        hero || wide ? "col-span-2 md:col-span-1" : ""
       }`}
     >
-      <div
-        className={`text-sm ${hero ? "text-primary-foreground/75" : "text-muted-foreground"}`}
-      >
+      {hero ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/35"
+        />
+      ) : null}
+      <div className="relative flex items-center gap-2 text-sm font-semibold opacity-80">
+        <span aria-hidden="true" className="text-lg leading-none">
+          {emoji}
+        </span>
         {label}
       </div>
       <div
-        className={`mt-1 font-display font-semibold tabular-nums tracking-tight ${
-          hero ? "text-5xl" : "text-3xl"
+        className={`relative mt-1 font-display font-semibold tabular-nums ${
+          hero ? "text-6xl" : "text-4xl"
         }`}
       >
         {value}
       </div>
       {progress !== undefined ? (
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10">
           <div
             className="h-full rounded-full bg-primary"
             style={{ width: `${Math.min(Math.max(progress, 0), 1) * 100}%` }}
           />
         </div>
       ) : null}
-      {sub ? (
-        <div
-          className={`mt-2 text-xs ${hero ? "text-primary-foreground/70" : "text-muted-foreground"}`}
-        >
-          {sub}
-        </div>
-      ) : null}
+      {sub ? <div className="relative mt-2 text-sm opacity-75">{sub}</div> : null}
     </div>
   );
+}
+
+/** Eén vriendelijke zin bij het saldo. */
+function balanceNote(min: number): string {
+  if (min > 0) return "Lekker bezig, je staat voor.";
+  if (min < 0) return "Even inhalen en je bent weer in balans.";
+  return "Mooi in balans.";
+}
+
+/** Emoji per daltype, naast de datum. */
+function emojiOf(type: string): string {
+  if (type.startsWith("verlof")) return "🏖️";
+  if (type.startsWith("recup")) return "🔋";
+  if (type.startsWith("ziek")) return "🤒";
+  if (type.startsWith("donatie")) return "🩸";
+  if (type.startsWith("thuiswerk")) return "🏠";
+  if (type) return "📅";
+  return "";
 }
 
 /** Kleur van een daltype, voor de streep links van elke dag. */
@@ -169,18 +199,20 @@ function Dagen({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-[1.35fr_1fr_1fr_1fr]">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <Tile
           hero
-          label="Overuren / tekort"
+          tone="sun"
+          emoji="⏱️"
+          label="Je tijdssaldo"
           value={fmtMinutes(sum.balanceMinutes) || "0:00"}
-          sub={
-            avg !== null
-              ? `Gem. ${nr(avg)} u/week (laatste 4 maanden)`
-              : undefined
-          }
+          sub={`${balanceNote(sum.balanceMinutes)}${
+            avg !== null ? ` Gem. ${nr(avg)} u/week de laatste 4 maanden.` : ""
+          }`}
         />
         <Tile
+          tone="sky"
+          emoji="🏖️"
           label="Verlof over"
           value={`${nr(sum.leaveLeft)} d`}
           progress={settings.leave_days ? sum.leaveTaken / settings.leave_days : undefined}
@@ -188,16 +220,20 @@ function Dagen({ userId }: { userId: string }) {
         />
         {hasRecup ? (
           <Tile
+            tone="lilac"
+            emoji="🔋"
             label="Recup over"
             value={`${nr(sum.recupLeft)} d`}
             progress={settings.recup_days ? sum.recupTaken / settings.recup_days : undefined}
             sub={`${nr(sum.recupTaken)} genomen van ${nr(settings.recup_days)}`}
           />
         ) : (
-          <Tile label="Ziektedagen" value={nr(sum.sickDays)} />
+          <Tile tone="lilac" emoji="🤒" label="Ziektedagen" value={nr(sum.sickDays)} />
         )}
         <Tile
           wide={hasRecup}
+          tone="peach"
+          emoji="🚲"
           label="Fietspremie"
           value={euro.format(sum.bikePremium)}
           sub={`${sum.bikeDays} dagen · ${nr(sum.bikeKm)} km`}
@@ -211,7 +247,7 @@ function Dagen({ userId }: { userId: string }) {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold capitalize">
+          <h2 className="text-2xl capitalize md:text-3xl">
             {MONTHS[month]} {year}
           </h2>
           <div className="flex gap-2">
@@ -223,9 +259,9 @@ function Dagen({ userId }: { userId: string }) {
             </Button>
           </div>
         </div>
-        <div className="space-y-2 md:space-y-0 md:divide-y md:overflow-hidden md:rounded-2xl md:border md:bg-card">
+        <div className="space-y-2 md:space-y-0 md:divide-y md:overflow-hidden md:rounded-3xl md:border-2 md:bg-card">
           <div
-            className={`hidden gap-x-3 bg-muted/60 px-4 py-2.5 text-xs font-medium text-muted-foreground md:grid ${GRID}`}
+            className={`hidden gap-x-3 bg-secondary px-4 py-3 text-xs font-semibold text-muted-foreground md:grid ${GRID}`}
           >
             <div>Datum</div>
             <div>In</div>
@@ -249,8 +285,8 @@ function Dagen({ userId }: { userId: string }) {
           ))}
         </div>
         <p className="text-xs text-muted-foreground">
-          Wijzigingen worden automatisch bewaard. Een volledig lege rij wordt
-          weer verwijderd.
+          Alles wordt vanzelf bewaard. Maak je een rij helemaal leeg, dan verdwijnt
+          die weer.
         </p>
       </section>
     </div>
@@ -259,7 +295,7 @@ function Dagen({ userId }: { userId: string }) {
 
 // Kolombreedtes van de tabel op breed scherm: datum, in, uit, type, gepresteerd, rest, fiets, opmerking.
 const GRID =
-  "md:grid-cols-[6rem_8rem_8rem_minmax(0,1fr)_6rem_6rem_3.5rem_minmax(0,1.2fr)]";
+  "md:grid-cols-[10.5rem_8rem_8rem_minmax(0,1fr)_6rem_6rem_3.5rem_minmax(0,1.2fr)]";
 
 interface Row {
   tin: string;
@@ -365,14 +401,19 @@ function DayRow({
     <div
       id={`dag-${date}`}
       style={{ "--tone": toneOf(row.type) } as CSSProperties}
-      className={`grid grid-cols-6 items-center gap-x-3 gap-y-2 rounded-xl border bg-card p-3 shadow-[inset_4px_0_0_0_var(--tone)] md:rounded-none md:border-0 md:px-4 md:py-1.5 ${GRID} ${
-        isToday ? "bg-accent/60 md:bg-accent/50" : ""
+      className={`grid grid-cols-6 items-center gap-x-3 gap-y-2 rounded-2xl border-2 bg-card p-3 shadow-[inset_6px_0_0_0_var(--tone)] md:rounded-none md:border-0 md:px-4 md:py-1.5 ${GRID} ${
+        isToday ? "bg-accent/50 md:bg-accent/40" : ""
       }`}
     >
       <div className="col-span-3 whitespace-nowrap text-base font-semibold md:order-1 md:col-span-1 md:text-sm md:font-medium">
         {dayLabel(date)}
+        {emojiOf(row.type) ? (
+          <span aria-hidden="true" className="ml-1.5 text-base">
+            {emojiOf(row.type)}
+          </span>
+        ) : null}
         {isToday ? (
-          <span className="ml-2 rounded-full bg-primary px-1.5 py-0.5 align-middle text-[10px] font-medium text-primary-foreground">
+          <span className="ml-2 inline-block -rotate-3 rounded-full bg-sun px-2 py-0.5 align-middle text-[11px] font-bold text-sun-foreground">
             vandaag
           </span>
         ) : null}

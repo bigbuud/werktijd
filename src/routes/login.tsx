@@ -64,12 +64,12 @@ function LoginPage() {
       >
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {mode === "in" ? "Welkom terug" : "Account aanmaken"}
+            {mode === "in" ? "Hoi, welkom terug!" : "Account aanmaken"}
           </h1>
           <p className="text-sm text-muted-foreground">
             {mode === "in"
-              ? "Log in met je e-mailadres."
-              : "Vul je gegevens in om te starten."}
+              ? "Log in met je e-mailadres en wachtwoord."
+              : "Vul je gegevens in en je kunt starten."}
           </p>
         </div>
         {mode === "up" ? (
@@ -123,7 +123,7 @@ function LoginPage() {
         </button>
         {mode === "in" ? (
           <p className="text-center text-xs text-muted-foreground">
-            Wachtwoord vergeten? Vraag de beheerder om een resetlink.
+            Wachtwoord kwijt? Vraag de beheerder om een resetlink.
           </p>
         ) : null}
       </form>

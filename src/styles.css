@@ -9,7 +9,7 @@
 @source "../src";
 @import "tw-animate-css";
 @import "@fontsource-variable/figtree";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/fredoka";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -57,9 +57,14 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-positive: var(--positive);
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground);
+  --color-sky: var(--sky);
+  --color-lilac: var(--lilac);
+  --color-peach: var(--peach);
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
+  --font-display: "Fredoka Variable", "Figtree Variable", ui-sans-serif, sans-serif;
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
@@ -78,37 +83,42 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Koel papier, inkt-marineblauw en één kobaltblauw. Daltypes hebben elk een eigen kleur (--t-*). */
+/* Speels: muntgroen papier, bosgroen uit het logo, zonnig geel en pastelkleuren per tegel. */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.972 0.006 255);
-  --foreground: oklch(0.24 0.045 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.045 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.045 265);
-  --primary: oklch(0.47 0.19 263);
-  --primary-foreground: oklch(0.985 0.005 255);
-  --secondary: oklch(0.95 0.01 255);
-  --secondary-foreground: oklch(0.28 0.045 265);
-  --muted: oklch(0.955 0.008 255);
-  --muted-foreground: oklch(0.5 0.03 262);
-  --accent: oklch(0.94 0.035 263);
-  --accent-foreground: oklch(0.34 0.15 263);
-  --destructive: oklch(0.56 0.21 25);
-  --destructive-foreground: oklch(0.985 0.005 255);
-  --positive: oklch(0.52 0.14 158);
-  --border: oklch(0.91 0.01 255);
-  --input: oklch(0.88 0.012 255);
-  --ring: oklch(0.47 0.19 263);
-  --t-verlof: oklch(0.72 0.12 235);
-  --t-recup: oklch(0.62 0.17 300);
-  --t-ziek: oklch(0.78 0.15 75);
-  --t-donatie: oklch(0.64 0.2 10);
-  --t-thuis: oklch(0.68 0.11 195);
-  --t-overig: oklch(0.66 0.04 260);
-  --chart-1: oklch(0.47 0.19 263); --chart-2: oklch(0.72 0.12 235); --chart-3: oklch(0.56 0.21 25); --chart-4: oklch(0.62 0.17 300); --chart-5: oklch(0.5 0.03 262);
-  --sidebar: oklch(0.96 0.008 255); --sidebar-foreground: oklch(0.24 0.045 265); --sidebar-primary: oklch(0.47 0.19 263); --sidebar-primary-foreground: oklch(0.985 0.005 255); --sidebar-accent: oklch(0.94 0.035 263); --sidebar-accent-foreground: oklch(0.34 0.15 263); --sidebar-border: oklch(0.91 0.01 255); --sidebar-ring: oklch(0.47 0.19 263);
+  --radius: 1rem;
+  --background: oklch(0.975 0.022 150);
+  --foreground: oklch(0.27 0.055 160);
+  --card: oklch(1 0.004 150);
+  --card-foreground: oklch(0.27 0.055 160);
+  --popover: oklch(1 0.004 150);
+  --popover-foreground: oklch(0.27 0.055 160);
+  --primary: oklch(0.4 0.1 158);
+  --primary-foreground: oklch(0.985 0.01 120);
+  --secondary: oklch(0.95 0.03 150);
+  --secondary-foreground: oklch(0.3 0.06 160);
+  --muted: oklch(0.955 0.02 150);
+  --muted-foreground: oklch(0.47 0.045 160);
+  --accent: oklch(0.92 0.13 98);
+  --accent-foreground: oklch(0.3 0.07 120);
+  --destructive: oklch(0.58 0.2 25);
+  --destructive-foreground: oklch(0.985 0.01 120);
+  --positive: oklch(0.48 0.14 155);
+  --border: oklch(0.9 0.025 150);
+  --input: oklch(0.85 0.03 150);
+  --ring: oklch(0.55 0.14 155);
+  --sun: oklch(0.88 0.17 96);
+  --sun-foreground: oklch(0.28 0.06 120);
+  --sky: oklch(0.93 0.05 225);
+  --lilac: oklch(0.93 0.05 305);
+  --peach: oklch(0.94 0.07 60);
+  --t-verlof: oklch(0.74 0.12 230);
+  --t-recup: oklch(0.65 0.17 305);
+  --t-ziek: oklch(0.8 0.16 75);
+  --t-donatie: oklch(0.66 0.2 12);
+  --t-thuis: oklch(0.7 0.13 185);
+  --t-overig: oklch(0.7 0.05 160);
+  --chart-1: oklch(0.4 0.1 158); --chart-2: oklch(0.88 0.17 96); --chart-3: oklch(0.58 0.2 25); --chart-4: oklch(0.65 0.17 305); --chart-5: oklch(0.47 0.045 160);
+  --sidebar: oklch(0.96 0.02 150); --sidebar-foreground: oklch(0.27 0.055 160); --sidebar-primary: oklch(0.4 0.1 158); --sidebar-primary-foreground: oklch(0.985 0.01 120); --sidebar-accent: oklch(0.92 0.13 98); --sidebar-accent-foreground: oklch(0.3 0.07 120); --sidebar-border: oklch(0.9 0.025 150); --sidebar-ring: oklch(0.55 0.14 155);
 }
 
 @layer base {
@@ -119,7 +129,8 @@
   h1,
   h2 {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    letter-spacing: 0;
+    font-weight: 600;
   }
 
   body {
