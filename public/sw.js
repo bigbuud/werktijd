@@ -1,6 +1,6 @@
 /* Werktijd service worker: de app (pagina's en bestanden) bewaren zodat ze ook opent als de server uit staat.
    Gegevens van gebruikers gaan nooit door deze cache: serverfuncties en alles met ?ping gaan altijd rechtstreeks naar het netwerk. */
-const VERSION = "v2";
+const VERSION = "v3";
 const ASSETS = `werktijd-assets-${VERSION}`;
 const PAGES = `werktijd-pages-${VERSION}`;
 const STATIC = `werktijd-static-${VERSION}`;
@@ -73,6 +73,9 @@ self.addEventListener("fetch", (event) => {
         const cache = await caches.open(PAGES);
         try {
           const res = await Promise.race([fetch(req), timeout(4000)]);
+          // Een tussenserver (bv. Cloudflare) antwoordt met 502/503/504/52x als de app zelf uit staat:
+          // dat is geen pagina van ons, dus val terug op de bewaarde kopie.
+          if (res.status >= 500) throw new Error("server onbereikbaar");
           if (res.ok && !res.redirected && cacheable) cache.put(url.pathname, res.clone());
           return res;
         } catch {
