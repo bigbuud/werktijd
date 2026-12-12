@@ -54,3 +54,23 @@ export function formatHM(minutes: number): string {
   const a = Math.abs(Math.round(minutes));
   return `${sign}${Math.floor(a / 60)}:${pad(a % 60)}`;
 }
+
+/**
+ * Leest een ingetikt uur: "730", "7:30", "07.30", "7u30", "1530" of "9" geven "07:30", "09:00", ...
+ * Leeg geeft "", iets ongeldigs geeft null.
+ */
+export function parseTimeInput(raw: string): string | null {
+  const s = raw.trim().toLowerCase();
+  if (s === "") return "";
+  const m = /^(\d{1,2})[:.hu]?(\d{2})?$/.exec(s);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = m[2] === undefined ? 0 : Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
+/** Het huidige uur als "HH:MM". */
+export function nowHM(d: Date = new Date()): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}

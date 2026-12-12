@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { TimeField } from "@/components/time-field";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { toast } from "sonner";
 
@@ -17,7 +18,7 @@ import {
   type Entry,
 } from "@/lib/calc";
 import { useProfile, useYearEntries, toSettings } from "@/lib/data";
-import { MONTHS, dayLabel, isoDate, weekdaysOfMonth } from "@/lib/dates";
+import { MONTHS, dayLabel, isoDate, nowHM, weekdaysOfMonth } from "@/lib/dates";
 import { saveEntryFn } from "@/server/api.functions";
 
 export const Route = createFileRoute("/")({
@@ -160,17 +161,22 @@ function Dagen({ userId }: { userId: string }) {
   );
   const days = useMemo(() => weekdaysOfMonth(year, month), [year, month]);
 
-  // Op de gsm: bij het openen meteen naar de kaart van vandaag scrollen.
+  // Bij het openen naar vandaag scrollen. Valt vandaag in het weekend, dan naar de volgende werkdag.
   const scrolled = useRef(false);
   const ready = !profile.isLoading && !entries.isLoading;
   useEffect(() => {
     if (!ready || scrolled.current) return;
     scrolled.current = true;
-    if (!window.matchMedia("(max-width: 767px)").matches) return;
-    document
-      .getElementById(`dag-${isoDate(new Date())}`)
-      ?.scrollIntoView({ block: "center" });
-  }, [ready]);
+    const today = isoDate(new Date());
+    const target = days.find((d) => d >= today) ?? days[days.length - 1];
+    const el = target ? document.getElementById(`dag-${target}`) : null;
+    if (!el) return;
+    const small = window.matchMedia("(max-width: 767px)").matches;
+    const r = el.getBoundingClientRect();
+    const visible = r.top >= 120 && r.bottom <= window.innerHeight;
+    // Breed scherm: enkel scrollen als de rij buiten beeld valt, zodat de tegels bovenaan zichtbaar blijven.
+    if (small || !visible) el.scrollIntoView({ block: "center" });
+  }, [ready, days]);
 
   if (profile.isLoading || entries.isLoading)
     return <div className="text-sm text-muted-foreground">Laden…</div>;
@@ -389,6 +395,14 @@ function DayRow({
     "h-10 w-full rounded-lg border border-input bg-background px-2 text-base transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 md:h-8 md:text-sm";
   const label = "mb-0.5 block text-xs text-muted-foreground md:hidden";
   const isToday = date === isoDate(new Date());
+  // Het huidige uur, bijgehouden zolang het de rij van vandaag is (voor het "nu"-knopje).
+  const [clock, setClock] = useState(() => nowHM());
+  useEffect(() => {
+    if (!isToday) return;
+    setClock(nowHM());
+    const t = setInterval(() => setClock(nowHM()), 15000);
+    return () => clearInterval(t);
+  }, [isToday]);
   const restColor =
     rest === null || rest === 0
       ? ""
@@ -426,22 +440,22 @@ function DayRow({
       </div>
       <label className="col-span-3 md:order-2 md:col-span-1">
         <span className={label}>In</span>
-        <input
-          type="time"
+<TimeField
+          label={`In op ${dayLabel(date)}`}
           className={field}
+          suggest={isToday ? clock : undefined}
           value={row.tin}
-          onChange={(e) => change({ tin: e.target.value }, false)}
-          onBlur={() => void save(row)}
+          onCommit={(v) => change({ tin: v }, true)}
         />
       </label>
       <label className="col-span-3 md:order-3 md:col-span-1">
         <span className={label}>Uit</span>
-        <input
-          type="time"
+<TimeField
+          label={`Uit op ${dayLabel(date)}`}
           className={field}
+          suggest={isToday ? clock : undefined}
           value={row.tout}
-          onChange={(e) => change({ tout: e.target.value }, false)}
-          onBlur={() => void save(row)}
+          onCommit={(v) => change({ tout: v }, true)}
         />
       </label>
       <label className="col-span-6 md:order-4 md:col-span-1">
