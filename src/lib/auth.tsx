@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+import { cacheDel, cacheGet, cacheSet, looksOffline, markReachable, withTimeout } from "@/lib/offline";
 import { getSessionFn } from "@/server/api.functions";
 import type { SessionInfo } from "@/lib/types";
 
@@ -10,7 +11,23 @@ export const SESSION_KEY = ["session"] as const;
 export function useSession() {
   return useQuery<SessionInfo | null>({
     queryKey: SESSION_KEY,
-    queryFn: () => getSessionFn(),
+    queryFn: async () => {
+      try {
+        const s = await withTimeout(() => getSessionFn(), 6000);
+        markReachable(true);
+        // Een kopie van de ingelogde gebruiker, zodat de app ook zonder server opent.
+        if (s?.aal2) cacheSet("session", s);
+        else cacheDel("session");
+        return s;
+      } catch (e) {
+        if (await looksOffline(e)) {
+          markReachable(false);
+          const c = cacheGet<SessionInfo>("session");
+          if (c) return c;
+        }
+        throw e;
+      }
+    },
     staleTime: 60_000,
   });
 }

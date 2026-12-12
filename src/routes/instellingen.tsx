@@ -11,6 +11,7 @@ import { SESSION_KEY, useRequireAal2 } from "@/lib/auth";
 import { toCsv } from "@/lib/calc";
 import { useProfile } from "@/lib/data";
 import { formatHM, parseHM } from "@/lib/dates";
+import { clearLocalCaches } from "@/lib/offline";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
 import {
   changePasswordFn,
@@ -463,6 +464,7 @@ function DeleteAccountSection() {
     setBusy(true);
     try {
       await deleteOwnAccountFn({ data: { password } });
+      clearLocalCaches();
       qc.clear();
       void navigate({ to: "/login" });
     } catch (err) {

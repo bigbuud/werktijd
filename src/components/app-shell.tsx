@@ -1,9 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { logoutFn } from "@/server/api.functions";
+import {
+  clearLocalCaches,
+  getOfflineState,
+  refreshPending,
+  syncNow,
+  useOfflineState,
+} from "@/lib/offline";
+import { logoutFn, saveEntryFn } from "@/server/api.functions";
 import type { SessionUser } from "@/lib/types";
 
 const linkClass =
@@ -90,14 +98,66 @@ export function AppShell({
   const qc = useQueryClient();
 
   async function logout() {
-    await logoutFn();
+    try {
+      await logoutFn();
+    } catch {
+      toast.error("Je hebt geen verbinding met de server. Uitloggen lukt pas als die terug is.");
+      return;
+    }
+    clearLocalCaches();
     qc.clear();
     void navigate({ to: "/login" });
   }
 
+  // Wijzigingen die tijdens een storing bewaard zijn, doorsturen zodra de server weer bereikbaar is.
+  useEffect(() => {
+    refreshPending(user.id);
+    async function run() {
+      const r = await syncNow(user.id, (i) => saveEntryFn({ data: i }));
+      if (!r) return;
+      if (r.sent > 0 || r.recovered) void qc.invalidateQueries();
+      if (r.sent > 0)
+        toast.success(
+          r.sent === 1
+            ? "Weer verbonden: 1 wijziging doorgestuurd."
+            : `Weer verbonden: ${r.sent} wijzigingen doorgestuurd.`,
+        );
+      if (r.dropped > 0)
+        toast.error(`${r.dropped} wijziging(en) werden door de server geweigerd en zijn niet bewaard.`);
+    }
+    void run();
+    const timer = setInterval(() => {
+      const st = getOfflineState();
+      if (st.offline || st.pending > 0) void run();
+    }, 15000);
+    const wake = () => {
+      if (document.visibilityState === "visible") void run();
+    };
+    window.addEventListener("online", wake);
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", wake);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [user.id, qc]);
+  const net = useOfflineState();
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b-2 border-border bg-background/90 backdrop-blur">
+        {net.offline || net.pending > 0 ? (
+          <div
+            role="status"
+            className="bg-sun px-4 py-1.5 text-center text-xs font-semibold text-sun-foreground"
+          >
+            {net.offline
+              ? `Geen verbinding met de server. Wat je invult blijft op dit toestel bewaard en wordt later doorgestuurd${
+                  net.pending > 0 ? ` (${net.pending} wachtend)` : ""
+                }.`
+              : `Bezig met doorsturen van ${net.pending} wijziging${net.pending === 1 ? "" : "en"}…`}
+          </div>
+        ) : null}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5">
           <span className="mr-4 flex items-center gap-2.5">
             <Mark />

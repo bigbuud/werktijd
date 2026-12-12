@@ -30,6 +30,16 @@ verlof, recup, ziekte, bloeddonatie en fietsdagen met fietspremie. Alles draait 
 - Let op: wie rechtstreeks toegang heeft tot de server of de database kan technisch altijd gegevens lezen. De
   anonimiteit geldt voor wat de app toont.
 
+## Zonder verbinding werken
+
+Valt de server uit (stroompanne, NAS herstart), dan blijft de app bruikbaar op elk toestel waar ze al eens geopend is:
+
+- De app zelf wordt op het toestel bewaard (service worker, enkel via https) en opent dus ook zonder server.
+- Je ziet de laatst geladen gegevens. Wat je invult of wijzigt wordt op het toestel bewaard (een geel balkje meldt dat) en
+  automatisch doorgestuurd zodra de server terug is. Per dag geldt de laatste wijziging.
+- Instellingen wijzigen, in- en uitloggen en beheer vragen wel verbinding.
+- Bij uitloggen wordt de bewaarde kopie van de gegevens van het toestel gewist.
+
 ## Installeren (container)
 
 1. Zet in GitHub niets speciaals in: elke push naar `main` draait de tests en publiceert

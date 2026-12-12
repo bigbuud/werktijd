@@ -1,6 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { CommentField } from "@/components/comment-field";
+import {
+  applyInput,
+  dequeueDate,
+  enqueue,
+  looksOffline,
+  markReachable,
+  withTimeout,
+  type SaveInput,
+} from "@/lib/offline";
+import type { EntryRow } from "@/lib/types";
 import { TimeField } from "@/components/time-field";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -420,18 +430,29 @@ function DayRow({
   async function save(next: Row) {
     const key = JSON.stringify(next);
     if (key === saved.current) return;
+    const input: SaveInput = {
+      date,
+      time_in: next.tin || null,
+      time_out: next.tout || null,
+      type: next.type,
+      comment: next.comment,
+      bike: next.bike,
+    };
     try {
-      await saveEntryFn({
-        data: {
-          date,
-          time_in: next.tin || null,
-          time_out: next.tout || null,
-          type: next.type,
-          comment: next.comment,
-          bike: next.bike,
-        },
-      });
+      await withTimeout(() => saveEntryFn({ data: input }), 10000);
+      markReachable(true);
+      dequeueDate(userId, date); // een oudere, nog wachtende versie van deze dag is nu achterhaald
     } catch (err) {
+      if (await looksOffline(err)) {
+        // Server onbereikbaar: bewaar op dit toestel, het wordt later vanzelf doorgestuurd.
+        markReachable(false);
+        enqueue(userId, input);
+        saved.current = key;
+        qc.setQueryData<EntryRow[]>(["entries", userId, year], (old) =>
+          applyInput(old ?? [], input),
+        );
+        return;
+      }
       toast.error(
         `Bewaren mislukt voor ${dayLabel(date)}: ${err instanceof Error ? err.message : "onbekende fout"}`,
       );

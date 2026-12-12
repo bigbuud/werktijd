@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SESSION_KEY, useSession } from "@/lib/auth";
+import { clearLocalCaches } from "@/lib/offline";
 import { logoutFn, verifyTotpFn } from "@/server/api.functions";
 
 export const Route = createFileRoute("/mfa")({
@@ -51,7 +52,12 @@ function MfaPage() {
   }
 
   async function cancel() {
-    await logoutFn();
+    try {
+      await logoutFn();
+    } catch {
+      /* geen verbinding: toch terug naar het inlogscherm */
+    }
+    clearLocalCaches();
     qc.clear();
     void navigate({ to: "/login" });
   }

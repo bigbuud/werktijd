@@ -2,19 +2,49 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { Settings } from "@/lib/calc";
 import type { ProfileData } from "@/lib/types";
+import {
+  cacheGet,
+  cacheSet,
+  looksOffline,
+  markReachable,
+  mergeQueue,
+  withTimeout,
+} from "@/lib/offline";
 import { getEntriesFn, getProfileFn } from "@/server/api.functions";
+
+/** Haalt gegevens op; lukt dat niet door een verbindingsprobleem, dan de laatst bewaarde kopie. */
+export async function loadWithCache<T>(key: string, load: () => Promise<T>): Promise<T> {
+  try {
+    const v = await withTimeout(load, 6000);
+    markReachable(true);
+    cacheSet(key, v);
+    return v;
+  } catch (e) {
+    if (await looksOffline(e)) {
+      markReachable(false);
+      const c = cacheGet<T>(key);
+      if (c !== null) return c;
+    }
+    throw e;
+  }
+}
 
 export function useProfile(userId: string) {
   return useQuery({
     queryKey: ["profile", userId],
-    queryFn: () => getProfileFn(),
+    queryFn: () => loadWithCache(`profile:${userId}`, () => getProfileFn()),
   });
 }
 
 export function useYearEntries(userId: string, year: number) {
   return useQuery({
     queryKey: ["entries", userId, year],
-    queryFn: () => getEntriesFn({ data: { year } }),
+    queryFn: async () =>
+      mergeQueue(
+        await loadWithCache(`entries:${userId}:${year}`, () => getEntriesFn({ data: { year } })),
+        userId,
+        year,
+      ),
   });
 }
 
