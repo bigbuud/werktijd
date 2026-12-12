@@ -5,12 +5,14 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
+  cacheDel,
   clearLocalCaches,
   getOfflineState,
   refreshPending,
   syncNow,
   useOfflineState,
 } from "@/lib/offline";
+import { SESSION_KEY } from "@/lib/auth";
 import { logoutFn, saveEntryFn } from "@/server/api.functions";
 import type { SessionUser } from "@/lib/types";
 
@@ -115,6 +117,15 @@ export function AppShell({
     async function run() {
       const r = await syncNow(user.id, (i) => saveEntryFn({ data: i }));
       if (!r) return;
+      if (r.loginNeeded) {
+        // De server kent deze sessie niet meer: opnieuw inloggen. De wachtende wijzigingen blijven bewaard
+        // en worden na het inloggen automatisch doorgestuurd.
+        cacheDel("session");
+        qc.removeQueries({ queryKey: SESSION_KEY });
+        toast.error("Je bent uitgelogd. Log opnieuw in: je wachtende wijzigingen blijven bewaard en worden dan doorgestuurd.");
+        void navigate({ to: "/login" });
+        return;
+      }
       if (r.sent > 0 || r.recovered) void qc.invalidateQueries();
       if (r.sent > 0)
         toast.success(
@@ -140,7 +151,7 @@ export function AppShell({
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [user.id, qc]);
+  }, [user.id, qc, navigate]);
   const net = useOfflineState();
 
   return (

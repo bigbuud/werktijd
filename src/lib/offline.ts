@@ -190,7 +190,7 @@ let flushing = false;
 export async function syncNow(
   uid: string,
   send: (i: SaveInput) => Promise<unknown>,
-): Promise<{ sent: number; dropped: number; recovered: boolean } | null> {
+): Promise<{ sent: number; dropped: number; recovered: boolean; loginNeeded: boolean } | null> {
   if (flushing) return null;
   const q = readQueue(uid);
   const dates = Object.keys(q).sort();
@@ -205,6 +205,7 @@ export async function syncNow(
     markReachable(true);
     let sent = 0;
     let dropped = 0;
+    let loginNeeded = false;
     for (const d of dates) {
       const item = q[d]!;
       try {
@@ -217,12 +218,15 @@ export async function syncNow(
           break;
         }
         const msg = e instanceof Error ? e.message : "";
-        if (/Niet ingelogd|2FA-code/.test(msg)) break; // eerst opnieuw inloggen, de wachtrij blijft bewaard
+        if (/Niet ingelogd|2FA-code/.test(msg)) {
+          loginNeeded = true; // eerst opnieuw inloggen, de wachtrij blijft bewaard
+          break;
+        }
         dequeueIfSame(uid, item); // de server weigert deze dag echt: niet eindeloos blijven proberen
         dropped++;
       }
     }
-    return { sent, dropped, recovered: wasOffline };
+    return { sent, dropped, recovered: wasOffline, loginNeeded };
   } finally {
     flushing = false;
     refreshPending(uid);
