@@ -1,6 +1,6 @@
 /* Werktijd service worker: de app (pagina's en bestanden) bewaren zodat ze ook opent als de server uit staat.
    Gegevens van gebruikers gaan nooit door deze cache: serverfuncties en alles met ?ping gaan altijd rechtstreeks naar het netwerk. */
-const VERSION = "v1";
+const VERSION = "v2";
 const ASSETS = `werktijd-assets-${VERSION}`;
 const PAGES = `werktijd-pages-${VERSION}`;
 const STATIC = `werktijd-static-${VERSION}`;
