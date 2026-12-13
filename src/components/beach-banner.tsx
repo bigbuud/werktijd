@@ -84,12 +84,20 @@ export function BeachBanner({ children }: { children: React.ReactNode }) {
         ))}
         <circle cx="90" cy="84" r="5" fill="#7a4f25" />
         <circle cx="99" cy="86" r="4.5" fill="#7a4f25" />
-        {/* ligstoel */}
-        <g strokeLinecap="round" strokeLinejoin="round" transform="translate(48 6)">
-          <path d="M112 214 L128 186 M148 214 L134 188" stroke="#a0703a" strokeWidth="4" fill="none" />
-          <path d="M104 176 L120 152 L134 160 L120 186 Z" fill="#2f7fb5" stroke="#a0703a" strokeWidth="3" />
-          <path d="M120 186 L172 196 L160 204 L116 194 Z" fill="#e8f2f8" stroke="#a0703a" strokeWidth="3" />
-          <path d="M122 160 L130 168 M114 172 L124 178" stroke="#fff" strokeWidth="3" fill="none" />
+        {/* ligstoel: houten frame met blauw-wit gestreept doek */}
+        <g transform="translate(190 226) scale(1.2)" strokeLinecap="round" strokeLinejoin="round" fill="none">
+          <path d="M6 -60 L42 0" stroke="#a0703a" strokeWidth="4.5" />
+          <path d="M72 -40 L54 0" stroke="#a0703a" strokeWidth="4.5" />
+          <path d="M26 -26 L64 -4" stroke="#a0703a" strokeWidth="4" />
+          <path d="M2 -58 Q30 -28 46 -24 L72 -38" stroke="#fff" strokeWidth="12" strokeLinecap="butt" />
+          <path
+            d="M2 -58 Q30 -28 46 -24 L72 -38"
+            stroke="#2f7fb5"
+            strokeWidth="12"
+            strokeLinecap="butt"
+            strokeDasharray="7 7"
+          />
+          <path d="M0 -64 L8 -52 M70 -46 L76 -32" stroke="#a0703a" strokeWidth="4.5" />
         </g>
         {/* grasjes */}
         <g stroke="#5aa043" strokeWidth="3" strokeLinecap="round" fill="none">
