@@ -40,3 +40,23 @@ describe("rekenregels", () => {
     expect(s.bikePremium).toBe(20.72);
   });
 });
+
+describe("weekends", () => {
+  const settings = {
+    daily_minutes: 480,
+    leave_days: 20,
+    recup_days: 0,
+    carry_over_minutes: 0,
+    bike_km_one_way: 10,
+    bike_rate: 0.35,
+  };
+  it("tellen niet mee in saldo, fiets of verlof", () => {
+    const week: Entry = { date: "2026-12-11", time_in: "07:00", time_out: "15:30", type: "", bike: false };
+    const zondag: Entry = { date: "2026-12-13", time_in: "15:09", time_out: "15:16", type: "", bike: true };
+    const zaterdag: Entry = { date: "2026-12-12", time_in: null, time_out: null, type: "verlof", bike: false };
+    const s = summarize([week, zaterdag, zondag], settings);
+    expect(s.balanceMinutes).toBe(0);
+    expect(s.leaveTaken).toBe(0);
+    expect(s.bikeDays).toBe(0);
+  });
+});

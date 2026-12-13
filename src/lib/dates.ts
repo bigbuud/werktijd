@@ -33,6 +33,13 @@ export function weekdaysOfMonth(year: number, month: number): string[] {
   return out;
 }
 
+/** Is deze datum (YYYY-MM-DD) een zaterdag of zondag? Weekends tellen nooit mee. */
+export function isWeekendDate(iso: string): boolean {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  const wd = new Date(y, m - 1, d).getDay();
+  return wd === 0 || wd === 6;
+}
+
 export function dayLabel(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
   const dt = new Date(y, m - 1, d);

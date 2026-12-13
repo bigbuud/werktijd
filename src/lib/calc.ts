@@ -1,4 +1,4 @@
-import { isoDate } from "./dates";
+import { isWeekendDate, isoDate } from "./dates";
 
 // Rekenregels overgenomen uit het Excel-werkboek (blad 2026), met de foutjes eruit.
 export const FULL_DAY_TYPES = [
@@ -97,6 +97,8 @@ export function summarize(entries: Entry[], s: Settings): Summary {
   let sick = 0;
   let bikeDays = 0;
   for (const e of entries) {
+    // Zaterdag en zondag tellen nooit mee, ook niet als er per ongeluk een dag voor bewaard is.
+    if (isWeekendDate(e.date)) continue;
     balance += restMinutes(e, s.daily_minutes) ?? 0;
     if (e.type === "verlof") leave += 1;
     if (e.type === "verlof 1/2") leave += 0.5;
@@ -129,6 +131,7 @@ export function weeklyAverageHours(entries: Entry[], dailyMinutes: number, today
   const t = isoDate(today);
   let total = 0;
   for (const e of entries) {
+    if (isWeekendDate(e.date)) continue;
     if (e.date >= f && e.date <= t) total += workedMinutes(e, dailyMinutes) ?? 0;
   }
   const weeks = (today.getTime() - from.getTime()) / (7 * 86400000);
