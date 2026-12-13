@@ -10,7 +10,14 @@ import { fmtDuration, workedMinutes } from "@/lib/calc";
 import { useProfile, useYearEntries } from "@/lib/data";
 import { formatHM, isWeekendDate, isoDate, nowHM } from "@/lib/dates";
 import { useRequireAal2 } from "@/lib/auth";
-import { applyPrik, minutesSince, phaseOf, type PrikAction } from "@/lib/prik";
+import {
+  applyPrik,
+  countedStart,
+  EARLIEST_START,
+  minutesSince,
+  phaseOf,
+  type PrikAction,
+} from "@/lib/prik";
 import { Button } from "@/components/ui/button";
 import { saveDay } from "@/lib/save-day";
 
@@ -89,7 +96,12 @@ function Prikken({ userId }: { userId: string }) {
       if (result === "failed") return;
       navigator.vibrate?.(40);
       const wait = result === "queued" ? " Het wacht op verbinding en wordt later doorgestuurd." : "";
-      if (action === "in") toast.success(`Ingeprikt om ${at}.${wait}`);
+      if (action === "in") {
+        const early = countedStart(at) !== at;
+        toast.success(
+          `Ingeprikt om ${at}.${early ? ` Je uren tellen vanaf ${EARLIEST_START}.` : ""}${wait}`,
+        );
+      }
       else if (action === "uit") toast.success(`Uitgeprikt om ${at}.${wait}`);
       else toast.success(`Laatste prik ongedaan gemaakt.${wait}`);
     } finally {
@@ -199,7 +211,10 @@ function Prikken({ userId }: { userId: string }) {
         >
           <LogIn aria-hidden="true" className="h-12 w-12" />
           <span className="font-display text-5xl font-semibold">Inprikken</span>
-          <span className="text-base opacity-80">om {clock}</span>
+          <span className="text-base opacity-80">
+            om {clock}
+            {countedStart(clock) !== clock ? ` · telt vanaf ${EARLIEST_START}` : ""}
+          </span>
         </button>
       ) : null}
 

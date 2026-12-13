@@ -15,6 +15,16 @@ export function phaseOf(e: Times | undefined): PrikPhase {
   return "klaar";
 }
 
+/** Vroeger dan dit uur begint de werktijd niet: wie eerder inprikt, telt pas vanaf dit uur. */
+export const EARLIEST_START = "07:00";
+
+/** Het in-uur dat telt als je op `now` inprikt (nooit vroeger dan EARLIEST_START). */
+export function countedStart(now: string): string {
+  const n = toMinutes(now);
+  const e = toMinutes(EARLIEST_START);
+  return n !== null && e !== null && n < e ? EARLIEST_START : now;
+}
+
 export type PrikAction = "in" | "uit" | "undo";
 
 /**
@@ -29,8 +39,13 @@ export function applyPrik(
 ): SaveInput {
   let time_in = hm(existing?.time_in) || null;
   let time_out = hm(existing?.time_out) || null;
-  if (action === "in") time_in = now;
-  else if (action === "uit") time_out = now;
+  if (action === "in") time_in = countedStart(now);
+  else if (action === "uit") {
+    // Nooit een uit-uur vóór het in-uur (bv. uitprikken voor 07:00 nadat het in-uur op 07:00 gezet werd).
+    const tin = toMinutes(time_in);
+    const tout = toMinutes(now);
+    time_out = tin !== null && tout !== null && tout < tin ? time_in : now;
+  }
   else if (time_out) time_out = null;
   else time_in = null;
   return {
