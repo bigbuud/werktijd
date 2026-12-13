@@ -60,3 +60,14 @@ describe("weekends", () => {
     expect(s.bikeDays).toBe(0);
   });
 });
+
+describe("omstandigheids- en zorgverlof", () => {
+  const settings = { daily_minutes: 480, leave_days: 20, recup_days: 0, carry_over_minutes: 0, bike_km_one_way: 10, bike_rate: 0.35 };
+  it.each(["omstandigheidsverlof", "zorgverlof"])("%s telt als volle dag zonder saldo-effect of verlofdag", (type) => {
+    const e: Entry = { date: "2026-12-14", time_in: null, time_out: null, type, bike: false };
+    expect(workedMinutes(e, 480)).toBe(480);
+    const sum = summarize([e], settings);
+    expect(sum.balanceMinutes).toBe(0);
+    expect(sum.leaveTaken).toBe(0);
+  });
+});

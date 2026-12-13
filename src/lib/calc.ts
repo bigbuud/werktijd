@@ -8,6 +8,8 @@ export const FULL_DAY_TYPES = [
   "soc.verlof",
   "dienstvrijstelling",
   "ouderschapsverlof",
+  "omstandigheidsverlof",
+  "zorgverlof",
   "deeltijdswerken",
   "thuiswerk",
 ] as const;

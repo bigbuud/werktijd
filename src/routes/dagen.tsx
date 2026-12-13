@@ -5,6 +5,8 @@ import {
   CalendarDays,
   Clock,
   Droplet,
+  Heart,
+  HeartPulse,
   House,
   Thermometer,
   TreePalm,
@@ -168,6 +170,8 @@ function iconOf(type: string): LucideIcon | null {
   if (type.startsWith("ziek")) return Thermometer;
   if (type.startsWith("donatie")) return Droplet;
   if (type.startsWith("thuiswerk")) return House;
+  if (type === "omstandigheidsverlof") return Heart;
+  if (type === "zorgverlof") return HeartPulse;
   if (type) return CalendarDays;
   return null;
 }
@@ -180,6 +184,7 @@ function toneOf(type: string, worked: boolean): string {
   if (type.startsWith("ziek")) return "var(--t-ziek)";
   if (type.startsWith("donatie")) return "var(--t-donatie)";
   if (type.startsWith("thuiswerk")) return "var(--t-thuis)";
+  if (type === "omstandigheidsverlof" || type === "zorgverlof") return "var(--t-zorg)";
   return "var(--t-overig)";
 }
 
