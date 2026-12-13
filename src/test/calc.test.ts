@@ -71,3 +71,11 @@ describe("omstandigheids- en zorgverlof", () => {
     expect(sum.leaveTaken).toBe(0);
   });
 });
+
+describe("zorgverlof 1/2", () => {
+  it("telt een halve dag bij de gewerkte uren", () => {
+    const e: Entry = { date: "2026-12-14", time_in: "07:00", time_out: "11:00", type: "zorgverlof 1/2", bike: false };
+    expect(workedMinutes(e, 480)).toBe(240 + 240);
+    expect(restMinutes(e, 480)).toBe(0);
+  });
+});
