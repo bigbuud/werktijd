@@ -13,7 +13,7 @@ export const FULL_DAY_TYPES = [
   "deeltijdswerken",
   "thuiswerk",
 ] as const;
-export const HALF_DAY_TYPES = ["verlof 1/2", "recup 1/2", "ziek 1/2", "thuiswerk 1/2"] as const;
+export const HALF_DAY_TYPES = ["verlof 1/2", "recup 1/2", "ziek 1/2", "thuiswerk 1/2", "zorgverlof 1/2"] as const;
 export const DONATION_TYPES = [
   "donatie +1u met middagpauze",
   "donatie +2u met middagpauze",
