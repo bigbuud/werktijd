@@ -7,9 +7,10 @@ import { toast } from "sonner";
 import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { fmtDuration, workedMinutes } from "@/lib/calc";
 import { useProfile, useYearEntries } from "@/lib/data";
-import { formatHM, isoDate, nowHM } from "@/lib/dates";
+import { formatHM, isWeekendDate, isoDate, nowHM } from "@/lib/dates";
 import { useRequireAal2 } from "@/lib/auth";
 import { applyPrik, minutesSince, phaseOf, type PrikAction } from "@/lib/prik";
+import { Button } from "@/components/ui/button";
 import { saveDay } from "@/lib/save-day";
 
 export const Route = createFileRoute("/")({
@@ -35,6 +36,9 @@ function PrikPage() {
     </AppShell>
   );
 }
+
+const tinOf = (e: { time_in: string | null }) => e.time_in?.slice(0, 5) ?? "…";
+const toutOf = (e: { time_out: string | null }) => e.time_out?.slice(0, 5) ?? "";
 
 const longDate = new Intl.DateTimeFormat("nl-BE", {
   weekday: "long",
@@ -71,6 +75,7 @@ function Prikken({ userId }: { userId: string }) {
 
   async function prik(action: PrikAction) {
     if (busy.current || !entries.data) return;
+    if (isWeekendDate(isoDate(new Date()))) return;
     busy.current = true;
     setSaving(true);
     try {
@@ -92,12 +97,68 @@ function Prikken({ userId }: { userId: string }) {
     }
   }
 
+  async function wipe() {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    try {
+      const result = await saveDay(qc, userId, {
+        date: isoDate(new Date()),
+        time_in: null,
+        time_out: null,
+        type: "",
+        comment: "",
+        bike: false,
+      });
+      if (result !== "failed") toast.success("Prik van vandaag gewist.");
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+
   if (entries.isLoading || profile.isLoading)
     return <div className="text-sm text-muted-foreground">Laden…</div>;
   if (!entries.data || !profile.data) {
     return (
       <div className="text-sm text-destructive">
         Gegevens laden mislukt. Probeer te herladen.
+      </div>
+    );
+  }
+
+  if (isWeekendDate(today)) {
+    return (
+      <div className="mx-auto max-w-xl space-y-6">
+        <header className="text-center">
+          <p className="text-base font-semibold capitalize text-muted-foreground">
+            {longDate.format(now)}
+          </p>
+          <p className="font-display text-7xl font-semibold tabular-nums md:text-8xl">
+            {clock}
+          </p>
+        </header>
+        <div className="rounded-[2rem] bg-sky px-6 py-8 text-center text-foreground">
+          <p className="font-display text-3xl font-semibold">Het is weekend</p>
+          <p className="mt-2 text-base">
+            Zaterdag en zondag tellen niet mee, dus prikken is enkel op werkdagen.
+          </p>
+        </div>
+        {entry ? (
+          <div className="space-y-2 text-center">
+            <p className="text-sm text-muted-foreground">
+              Er staat nog een prik van vandaag ({tinOf(entry)} → {toutOf(entry) || "…"}). Die telt niet mee,
+              maar je kan hem wissen.
+            </p>
+            <Button
+              variant="outline"
+              disabled={saving}
+              onClick={() => void wipe()}
+            >
+              Prik van vandaag wissen
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }
