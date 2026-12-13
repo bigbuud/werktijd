@@ -327,7 +327,7 @@ function Dagen({ userId }: { userId: string }) {
         />
         {hasRecup ? (
           <Tile
-            tone="lilac"
+            tone="peach"
             icon={BatteryMedium}
             label="Recup over"
             value={`${nr(sum.recupLeft)} d`}
