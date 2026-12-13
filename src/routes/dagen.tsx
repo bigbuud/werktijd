@@ -60,12 +60,13 @@ function DagenPage() {
   );
 }
 
-type Tone = "sun" | "sky" | "lilac" | "peach" | "white";
+type Tone = "sun" | "sky" | "lilac" | "peach" | "rose" | "white";
 const TONES: Record<Tone, string> = {
   sun: "bg-sun text-sun-foreground",
   sky: "bg-sky text-foreground",
   lilac: "bg-lilac text-foreground",
   peach: "bg-peach text-foreground",
+  rose: "bg-rose text-foreground",
   white: "border-2 bg-card text-foreground",
 };
 
@@ -335,11 +336,11 @@ function Dagen({ userId }: { userId: string }) {
             sub={`${nr(sum.recupTaken)} genomen van ${nr(settings.recup_days)}`}
           />
         ) : (
-          <Tile tone="lilac" icon={Thermometer} label="Ziektedagen" value={nr(sum.sickDays)} />
+          <Tile tone="rose" icon={Thermometer} label="Ziektedagen" value={nr(sum.sickDays)} />
         )}
         <Tile
           wide={hasRecup}
-          tone="peach"
+          tone="lilac"
           icon={Bike}
           label="Fietspremie"
           value={euro.format(sum.bikePremium)}
