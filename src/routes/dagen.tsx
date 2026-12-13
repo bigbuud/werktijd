@@ -173,8 +173,8 @@ function iconOf(type: string): LucideIcon | null {
 }
 
 /** Kleur van een daltype, voor de streep links van elke dag. */
-function toneOf(type: string): string {
-  if (!type) return "transparent";
+function toneOf(type: string, worked: boolean): string {
+  if (!type) return worked ? "var(--t-werk)" : "transparent";
   if (type.startsWith("verlof")) return "var(--t-verlof)";
   if (type.startsWith("recup")) return "var(--t-recup)";
   if (type.startsWith("ziek")) return "var(--t-ziek)";
@@ -511,7 +511,7 @@ function DayRow({
   return (
     <div
       id={`dag-${date}`}
-      style={{ "--tone": toneOf(row.type) } as CSSProperties}
+      style={{ "--tone": toneOf(row.type, Boolean(row.tin || row.tout)) } as CSSProperties}
       className={`grid grid-cols-6 items-center gap-x-3 gap-y-2 rounded-2xl border-2 bg-card p-3 shadow-[inset_6px_0_0_0_var(--tone)] md:rounded-none md:border-0 md:px-4 md:py-1.5 ${GRID} ${
         isToday ? "bg-accent/50 md:bg-accent/40" : ""
       }`}

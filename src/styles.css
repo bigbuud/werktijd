@@ -112,11 +112,12 @@
   --lilac: oklch(0.93 0.05 305);
   --peach: oklch(0.94 0.07 60);
   --t-verlof: oklch(0.74 0.12 230);
-  --t-recup: oklch(0.65 0.17 305);
-  --t-ziek: oklch(0.8 0.16 75);
-  --t-donatie: oklch(0.66 0.2 12);
+  --t-recup: oklch(0.72 0.17 55);
+  --t-ziek: oklch(0.6 0.22 27);
+  --t-donatie: oklch(0.62 0.18 305);
   --t-thuis: oklch(0.7 0.13 185);
   --t-overig: oklch(0.7 0.05 160);
+  --t-werk: oklch(0.88 0.17 96);
   --chart-1: oklch(0.4 0.1 158); --chart-2: oklch(0.88 0.17 96); --chart-3: oklch(0.58 0.2 25); --chart-4: oklch(0.65 0.17 305); --chart-5: oklch(0.47 0.045 160);
   --sidebar: oklch(0.96 0.02 150); --sidebar-foreground: oklch(0.27 0.055 160); --sidebar-primary: oklch(0.4 0.1 158); --sidebar-primary-foreground: oklch(0.985 0.01 120); --sidebar-accent: oklch(0.92 0.13 98); --sidebar-accent-foreground: oklch(0.3 0.07 120); --sidebar-border: oklch(0.9 0.025 150); --sidebar-ring: oklch(0.55 0.14 155);
 }
