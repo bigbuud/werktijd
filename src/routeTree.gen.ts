@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BeheerRouteImport } from './routes/beheer'
+import { Route as DagenRouteImport } from './routes/dagen'
 import { Route as InstellingenRouteImport } from './routes/instellingen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MfaRouteImport } from './routes/mfa'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const BeheerRoute = BeheerRouteImport.update({
   id: '/beheer',
   path: '/beheer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DagenRoute = DagenRouteImport.update({
+  id: '/dagen',
+  path: '/dagen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstellingenRoute = InstellingenRouteImport.update({
@@ -50,6 +56,7 @@ const ResetRoute = ResetRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/beheer': typeof BeheerRoute
+  '/dagen': typeof DagenRoute
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/beheer': typeof BeheerRoute
+  '/dagen': typeof DagenRoute
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/beheer': typeof BeheerRoute
+  '/dagen': typeof DagenRoute
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
@@ -74,13 +83,16 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/beheer' | '/instellingen' | '/login' | '/mfa' | '/reset'
+  fullPaths:
+    '/' | '/beheer' | '/dagen' | '/instellingen' | '/login' | '/mfa' | '/reset'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/beheer' | '/instellingen' | '/login' | '/mfa' | '/reset'
+  to:
+    '/' | '/beheer' | '/dagen' | '/instellingen' | '/login' | '/mfa' | '/reset'
   id:
     | '__root__'
     | '/'
     | '/beheer'
+    | '/dagen'
     | '/instellingen'
     | '/login'
     | '/mfa'
@@ -90,6 +102,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BeheerRoute: typeof BeheerRoute
+  DagenRoute: typeof DagenRoute
   InstellingenRoute: typeof InstellingenRoute
   LoginRoute: typeof LoginRoute
   MfaRoute: typeof MfaRoute
@@ -110,6 +123,13 @@ declare module '@tanstack/react-router' {
       path: '/beheer'
       fullPath: '/beheer'
       preLoaderRoute: typeof BeheerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dagen': {
+      id: '/dagen'
+      path: '/dagen'
+      fullPath: '/dagen'
+      preLoaderRoute: typeof DagenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/instellingen': {
@@ -146,6 +166,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BeheerRoute: BeheerRoute,
+  DagenRoute: DagenRoute,
   InstellingenRoute: InstellingenRoute,
   LoginRoute: LoginRoute,
   MfaRoute: MfaRoute,

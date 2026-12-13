@@ -188,6 +188,13 @@ export function AppShell({
               activeProps={{ className: activeClass }}
               activeOptions={{ exact: true }}
             >
+              Prikken
+            </Link>
+            <Link
+              to="/dagen"
+              className={linkClass}
+              activeProps={{ className: activeClass }}
+            >
               Dagen
             </Link>
             <Link

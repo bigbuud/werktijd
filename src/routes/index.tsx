@@ -1,255 +1,100 @@
-import { createFileRoute } from "@tanstack/react-router";
-import {
-  Bike,
-  BatteryMedium,
-  CalendarDays,
-  Clock,
-  Droplet,
-  House,
-  Thermometer,
-  TreePalm,
-  type LucideIcon,
-} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { CommentField } from "@/components/comment-field";
-import {
-  applyInput,
-  dequeueDate,
-  enqueue,
-  isConfirmed,
-  looksOffline,
-  markReachable,
-  withTimeout,
-  type SaveInput,
-} from "@/lib/offline";
-import type { EntryRow } from "@/lib/types";
-import { TimeField } from "@/components/time-field";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { LogIn, LogOut, Undo2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
-import { Button } from "@/components/ui/button";
+import { fmtDuration, workedMinutes } from "@/lib/calc";
+import { useProfile, useYearEntries } from "@/lib/data";
+import { formatHM, isoDate, nowHM } from "@/lib/dates";
 import { useRequireAal2 } from "@/lib/auth";
-import {
-  ALL_TYPES,
-  fmtDuration,
-  fmtMinutes,
-  restMinutes,
-  summarize,
-  weeklyAverageHours,
-  workedMinutes,
-  type Entry,
-} from "@/lib/calc";
-import { useProfile, useYearEntries, toSettings } from "@/lib/data";
-import { MONTHS, dayLabel, isoDate, nowHM, weekdaysOfMonth } from "@/lib/dates";
-import { saveEntryFn } from "@/server/api.functions";
+import { applyPrik, minutesSince, phaseOf, type PrikAction } from "@/lib/prik";
+import { saveDay } from "@/lib/save-day";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dagen — Werktijd" },
+      { title: "Prikken — Werktijd" },
       {
         name: "description",
-        content: "Houd je uren, verlof, recup en fietsdagen bij.",
+        content: "Prik je in of uit met één tik, ook vanuit de auto of aan de deur.",
       },
     ],
   }),
-  component: DagenPage,
+  component: PrikPage,
 });
 
-function DagenPage() {
+function PrikPage() {
   const auth = useRequireAal2();
   if (!auth.ready || !auth.user)
     return <FullPageMessage>Laden…</FullPageMessage>;
   return (
     <AppShell user={auth.user}>
-      <Dagen userId={auth.user.id} />
+      <Prikken userId={auth.user.id} />
     </AppShell>
   );
 }
 
-type Tone = "sun" | "sky" | "lilac" | "peach" | "white";
-const TONES: Record<Tone, string> = {
-  sun: "bg-sun text-sun-foreground",
-  sky: "bg-sky text-foreground",
-  lilac: "bg-lilac text-foreground",
-  peach: "bg-peach text-foreground",
-  white: "border-2 bg-card text-foreground",
-};
-
-/** Batterij voor recup: elk blokje is een dag, gevuld = nog over. */
-function BatteryGauge({ total, left }: { total: number; left: number }) {
-  const cells = Math.max(1, Math.round(total));
-  const low = left <= 2;
-  return (
-    <div
-      role="img"
-      aria-label={`${left} van ${total} recupdagen over`}
-      className="relative mt-3 flex items-center"
-    >
-      <div className="flex h-6 flex-1 gap-[3px] rounded-md border-2 border-foreground/70 p-[3px]">
-        {Array.from({ length: cells }, (_, i) => {
-          const fill = Math.min(Math.max(left - i, 0), 1);
-          return (
-            <span key={i} className="relative flex-1 overflow-hidden rounded-[2px] bg-foreground/10">
-              <span
-                className={`absolute inset-y-0 left-0 ${low ? "bg-destructive" : "bg-primary"}`}
-                style={{ width: `${fill * 100}%` }}
-              />
-            </span>
-          );
-        })}
-      </div>
-      <span aria-hidden="true" className="ml-0.5 h-3 w-1 rounded-r-sm bg-foreground/70" />
-    </div>
-  );
-}
-
-function Tile({
-  label,
-  value,
-  sub,
-  icon: Icon,
-  tone,
-  hero,
-  wide,
-  progress,
-  battery,
-}: {
-  label: string;
-  value: string;
-  sub?: string | undefined;
-  icon: LucideIcon;
-  tone: Tone;
-  hero?: boolean;
-  wide?: boolean;
-  /** 0 tot 1: hoeveel van het totaal al genomen is. */
-  progress?: number | undefined;
-  battery?: { total: number; left: number } | undefined;
-}) {
-  return (
-    <div
-      className={`relative overflow-hidden rounded-3xl p-4 md:p-5 ${TONES[tone]} ${
-        hero || wide ? "col-span-2 md:col-span-1" : ""
-      }`}
-    >
-      {hero ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/35"
-        />
-      ) : null}
-      <div className="relative flex items-center gap-2 text-sm font-semibold opacity-80">
-        <Icon aria-hidden="true" className="h-4 w-4" />
-        {label}
-      </div>
-      <div
-        className={`relative mt-1 font-display font-semibold tabular-nums ${
-          hero ? "text-6xl" : "text-4xl"
-        }`}
-      >
-        {value}
-      </div>
-      {battery ? <BatteryGauge total={battery.total} left={battery.left} /> : null}
-      {progress !== undefined ? (
-        <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10">
-          <div
-            className="h-full rounded-full bg-primary"
-            style={{ width: `${Math.min(Math.max(progress, 0), 1) * 100}%` }}
-          />
-        </div>
-      ) : null}
-      {sub ? <div className="relative mt-2 text-sm opacity-75">{sub}</div> : null}
-    </div>
-  );
-}
-
-/** Eén vriendelijke zin bij het saldo. */
-function balanceNote(min: number): string {
-  if (min > 0) return "Lekker bezig, je staat voor.";
-  if (min < 0) return "Even inhalen en je bent weer in balans.";
-  return "Mooi in balans.";
-}
-
-/** Klein icoon per daltype, naast de datum. */
-function iconOf(type: string): LucideIcon | null {
-  if (type.startsWith("verlof")) return TreePalm;
-  if (type.startsWith("recup")) return BatteryMedium;
-  if (type.startsWith("ziek")) return Thermometer;
-  if (type.startsWith("donatie")) return Droplet;
-  if (type.startsWith("thuiswerk")) return House;
-  if (type) return CalendarDays;
-  return null;
-}
-
-/** Kleur van een daltype, voor de streep links van elke dag. */
-function toneOf(type: string): string {
-  if (!type) return "transparent";
-  if (type.startsWith("verlof")) return "var(--t-verlof)";
-  if (type.startsWith("recup")) return "var(--t-recup)";
-  if (type.startsWith("ziek")) return "var(--t-ziek)";
-  if (type.startsWith("donatie")) return "var(--t-donatie)";
-  if (type.startsWith("thuiswerk")) return "var(--t-thuis)";
-  return "var(--t-overig)";
-}
-
-const euro = new Intl.NumberFormat("nl-BE", {
-  style: "currency",
-  currency: "EUR",
+const longDate = new Intl.DateTimeFormat("nl-BE", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
 });
-const nr = (n: number) =>
-  new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 1 }).format(n);
 
-function Dagen({ userId }: { userId: string }) {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
+function Prikken({ userId }: { userId: string }) {
+  const qc = useQueryClient();
+  // De klok loopt mee; ook over middernacht heen verschuift "vandaag" zo vanzelf.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 10000);
+    const wake = () => {
+      if (document.visibilityState === "visible") setNow(new Date());
+    };
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, []);
+
+  const today = isoDate(now);
+  const clock = nowHM(now);
   const profile = useProfile(userId);
-  const entries = useYearEntries(userId, year);
+  const entries = useYearEntries(userId, now.getFullYear());
+  const entry = entries.data?.find((e) => e.date === today);
+  const phase = phaseOf(entry);
 
-  const byDate = useMemo(
-    () => new Map((entries.data ?? []).map((e) => [e.date, e])),
-    [entries.data],
-  );
-  const days = useMemo(() => weekdaysOfMonth(year, month), [year, month]);
+  // Dubbele tikken vangen we op, zodat één druk nooit twee keer wordt weggeschreven.
+  const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
 
-  // Bij het openen naar vandaag scrollen. Valt vandaag in het weekend, dan naar de volgende werkdag.
-  const scrolled = useRef(false);
-  const ready = !profile.isLoading && !entries.isLoading;
-  useEffect(() => {
-    if (!ready || scrolled.current) return;
-    scrolled.current = true;
-    const today = isoDate(new Date());
-    const target = days.find((d) => d >= today) ?? days[days.length - 1];
-    const el = target ? document.getElementById(`dag-${target}`) : null;
-    if (!el) return;
-    const small = window.matchMedia("(max-width: 767px)").matches;
-    const r = el.getBoundingClientRect();
-    const visible = r.top >= 120 && r.bottom <= window.innerHeight;
-    // Breed scherm: enkel scrollen als de rij buiten beeld valt, zodat de tegels bovenaan zichtbaar blijven.
-    if (small || !visible) el.scrollIntoView({ block: "center" });
-  }, [ready, days]);
+  async function prik(action: PrikAction) {
+    if (busy.current || !entries.data) return;
+    busy.current = true;
+    setSaving(true);
+    try {
+      // Het uur van dit exacte moment, niet dat van de laatste klok-update.
+      const at = nowHM();
+      const day = isoDate(new Date());
+      const existing = entries.data.find((e) => e.date === day);
+      const input = applyPrik(day, existing, action, at);
+      const result = await saveDay(qc, userId, input);
+      if (result === "failed") return;
+      navigator.vibrate?.(40);
+      const wait = result === "queued" ? " Het wacht op verbinding en wordt later doorgestuurd." : "";
+      if (action === "in") toast.success(`Ingeprikt om ${at}.${wait}`);
+      else if (action === "uit") toast.success(`Uitgeprikt om ${at}.${wait}`);
+      else toast.success(`Laatste prik ongedaan gemaakt.${wait}`);
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
 
-  // Kleine samenvatting in de bovenbalk (gsm en pc), zodra de grote tegels uit beeld zijn.
-  const tilesRef = useRef<HTMLElement>(null);
-  const [tilesVisible, setTilesVisible] = useState(true);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => setSlot(document.getElementById("header-summary")), []);
-  useEffect(() => {
-    const el = tilesRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => setTilesVisible(e?.isIntersecting ?? true),
-      { rootMargin: "-120px 0px 0px 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ready]);
-
-  if (profile.isLoading || entries.isLoading)
+  if (entries.isLoading || profile.isLoading)
     return <div className="text-sm text-muted-foreground">Laden…</div>;
-  if (profile.error || entries.error || !profile.data) {
+  if (!entries.data || !profile.data) {
     return (
       <div className="text-sm text-destructive">
         Gegevens laden mislukt. Probeer te herladen.
@@ -257,359 +102,112 @@ function Dagen({ userId }: { userId: string }) {
     );
   }
 
-  const settings = toSettings(profile.data);
-  const list: Entry[] = entries.data ?? [];
-  const sum = summarize(list, settings);
-  const hasRecup = settings.recup_days > 0;
-  const avg =
-    year === now.getFullYear()
-      ? weeklyAverageHours(list, settings.daily_minutes, now)
-      : null;
+  const tin = entry?.time_in?.slice(0, 5) ?? "";
+  const tout = entry?.time_out?.slice(0, 5) ?? "";
+  const running = minutesSince(tin, clock);
+  const worked = entry
+    ? workedMinutes(
+        {
+          date: today,
+          time_in: tin || null,
+          time_out: tout || null,
+          type: entry.type,
+          bike: entry.bike,
+        },
+        profile.data.dailyMinutes,
+      )
+    : null;
+  const special = entry?.type ? entry.type : "";
 
-  function step(delta: number) {
-    const d = new Date(year, month + delta, 1);
-    setYear(d.getFullYear());
-    setMonth(d.getMonth());
-  }
-
-  const bal = sum.balanceMinutes;
-  const mini: Array<{ k: string; v: string; cls?: string }> = [
-    {
-      k: "saldo",
-      v: fmtMinutes(bal) || "0:00",
-      cls: bal > 0 ? "text-positive" : bal < 0 ? "text-destructive" : "",
-    },
-    { k: "verlof", v: `${nr(sum.leaveLeft)} d` },
-    hasRecup
-      ? { k: "recup", v: `${nr(sum.recupLeft)} d` }
-      : { k: "ziek", v: `${nr(sum.sickDays)} d` },
-    { k: "fiets", v: euro.format(sum.bikePremium) },
-  ];
+  const big =
+    "flex w-full flex-col items-center justify-center gap-2 rounded-[2rem] px-6 py-10 text-center shadow-sm transition-transform active:scale-[0.98] disabled:opacity-60 md:py-14";
 
   return (
-    <div className="space-y-6">
-      {slot && !tilesVisible
-        ? createPortal(
-            <div
-              aria-label="Overzicht"
-              className="mx-auto flex max-w-6xl justify-between gap-2 px-4 pb-2 text-xs animate-in fade-in slide-in-from-top-1 md:justify-start md:gap-3 md:text-sm"
-            >
-              {mini.map((m) => (
-                <span
-                  key={m.k}
-                  className="flex items-baseline gap-1 rounded-full bg-secondary px-2.5 py-1"
-                >
-                  <span className="text-muted-foreground">{m.k}</span>
-                  <span className={`font-bold tabular-nums ${m.cls ?? ""}`}>
-                    {m.v}
-                  </span>
-                </span>
-              ))}
-            </div>,
-            slot,
-          )
-        : null}
-      <section
-        ref={tilesRef}
-        className="grid grid-cols-2 gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr]"
-      >
-        <Tile
-          hero
-          tone="sun"
-          icon={Clock}
-          label="Je tijdssaldo"
-          value={fmtMinutes(sum.balanceMinutes) || "0:00"}
-          sub={`${balanceNote(sum.balanceMinutes)}${
-            avg !== null ? ` Gem. ${nr(avg)} u/week de laatste 4 maanden.` : ""
-          }`}
-        />
-        <Tile
-          tone="sky"
-          icon={TreePalm}
-          label="Verlof over"
-          value={`${nr(sum.leaveLeft)} d`}
-          progress={settings.leave_days ? sum.leaveTaken / settings.leave_days : undefined}
-          sub={`${nr(sum.leaveTaken)} genomen van ${nr(settings.leave_days)}`}
-        />
-        {hasRecup ? (
-          <Tile
-            tone="lilac"
-            icon={BatteryMedium}
-            label="Recup over"
-            value={`${nr(sum.recupLeft)} d`}
-            battery={settings.recup_days ? { total: settings.recup_days, left: sum.recupLeft } : undefined}
-            sub={`${nr(sum.recupTaken)} genomen van ${nr(settings.recup_days)}`}
-          />
-        ) : (
-          <Tile tone="lilac" icon={Thermometer} label="Ziektedagen" value={nr(sum.sickDays)} />
-        )}
-        <Tile
-          wide={hasRecup}
-          tone="peach"
-          icon={Bike}
-          label="Fietspremie"
-          value={euro.format(sum.bikePremium)}
-          sub={`${sum.bikeDays} dagen · ${nr(sum.bikeKm)} km`}
-        />
-      </section>
-      {hasRecup ? (
-        <p className="-mt-3 text-xs text-muted-foreground">
-          Ziektedagen dit jaar: {nr(sum.sickDays)}
+    <div className="mx-auto max-w-xl space-y-6">
+      <header className="text-center">
+        <p className="text-base font-semibold capitalize text-muted-foreground">
+          {longDate.format(now)}
+        </p>
+        <p className="font-display text-7xl font-semibold tabular-nums md:text-8xl">
+          {clock}
+        </p>
+      </header>
+
+      {phase === "in" ? (
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void prik("in")}
+          className={`${big} bg-sun text-sun-foreground`}
+        >
+          <LogIn aria-hidden="true" className="h-12 w-12" />
+          <span className="font-display text-5xl font-semibold">Inprikken</span>
+          <span className="text-base opacity-80">om {clock}</span>
+        </button>
+      ) : null}
+
+      {phase === "uit" ? (
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void prik("uit")}
+          className={`${big} bg-primary text-primary-foreground`}
+        >
+          <LogOut aria-hidden="true" className="h-12 w-12" />
+          <span className="font-display text-5xl font-semibold">Uitprikken</span>
+          <span className="text-base opacity-85">
+            om {clock} · ingeprikt om {tin}
+            {running !== null ? ` · al ${formatHM(running)} bezig` : ""}
+          </span>
+        </button>
+      ) : null}
+
+      {phase === "klaar" ? (
+        <div className="space-y-3">
+          <div className="rounded-[2rem] bg-sky px-6 py-8 text-center text-foreground">
+            <p className="font-display text-3xl font-semibold">Klaar voor vandaag</p>
+            <p className="mt-2 text-lg tabular-nums">
+              {tin} → {tout}
+              {worked !== null ? ` · ${fmtDuration(worked)} gepresteerd` : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void prik("uit")}
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-full border-2 bg-card text-base font-semibold transition-transform active:scale-[0.98] disabled:opacity-60"
+          >
+            <LogOut aria-hidden="true" className="h-5 w-5" />
+            Opnieuw uitprikken om {clock}
+          </button>
+        </div>
+      ) : null}
+
+      {special ? (
+        <p className="text-center text-sm text-muted-foreground">
+          Vandaag staat aangeduid als “{special}”. Dat blijft zo, ook als je prikt.
         </p>
       ) : null}
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl capitalize md:text-3xl">
-            {MONTHS[month]} {year}
-          </h2>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => step(-1)}>
-              Vorige
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => step(1)}>
-              Volgende
-            </Button>
-          </div>
-        </div>
-        <div className="space-y-2 md:space-y-0 md:divide-y md:overflow-hidden md:rounded-3xl md:border-2 md:bg-card">
-          <div
-            className={`hidden gap-x-3 bg-secondary px-4 py-3 text-xs font-semibold text-muted-foreground md:grid ${GRID}`}
+      <div className="flex items-center justify-center gap-4 text-sm">
+        {phase !== "in" ? (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void prik("undo")}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-60"
           >
-            <div>Datum</div>
-            <div>In</div>
-            <div>Uit</div>
-            <div>Type</div>
-            <div className="text-right">Gepresteerd</div>
-            <div className="text-right">Rest / tekort</div>
-            <div>Fiets</div>
-            <div>Opmerking</div>
-          </div>
-          {days.map((date) => (
-            <DayRow
-              key={`${userId}-${date}`}
-              userId={userId}
-              year={year}
-              date={date}
-              entry={byDate.get(date)}
-              daily={settings.daily_minutes}
-              allowRecup={hasRecup}
-            />
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Alles wordt vanzelf bewaard. Maak je een rij helemaal leeg, dan verdwijnt
-          die weer.
-        </p>
-      </section>
-    </div>
-  );
-}
-
-// Kolombreedtes van de tabel op breed scherm: datum, in, uit, type, gepresteerd, rest, fiets, opmerking.
-const GRID =
-  "md:grid-cols-[10.5rem_8rem_8rem_minmax(0,1fr)_6rem_6rem_3.5rem_minmax(0,1.2fr)]";
-
-interface Row {
-  tin: string;
-  tout: string;
-  type: string;
-  bike: boolean;
-  comment: string;
-}
-
-function DayRow({
-  userId,
-  year,
-  date,
-  entry,
-  daily,
-  allowRecup,
-}: {
-  userId: string;
-  year: number;
-  date: string;
-  entry?:
-    | {
-        time_in: string | null;
-        time_out: string | null;
-        type: string;
-        bike: boolean;
-        comment: string;
-      }
-    | undefined;
-  daily: number;
-  allowRecup: boolean;
-}) {
-  const qc = useQueryClient();
-  const initial: Row = {
-    tin: entry?.time_in?.slice(0, 5) ?? "",
-    tout: entry?.time_out?.slice(0, 5) ?? "",
-    type: entry?.type ?? "",
-    bike: entry?.bike ?? false,
-    comment: entry?.comment ?? "",
-  };
-  const [row, setRow] = useState<Row>(initial);
-  const saved = useRef(JSON.stringify(initial));
-
-  const draft: Entry = {
-    date,
-    time_in: row.tin || null,
-    time_out: row.tout || null,
-    type: row.type,
-    bike: row.bike,
-  };
-  const worked = workedMinutes(draft, daily);
-  const rest = restMinutes(draft, daily);
-  const types = allowRecup
-    ? ALL_TYPES
-    : ALL_TYPES.filter((t) => !t.startsWith("recup"));
-  // Een bestaand recup-type blijft zichtbaar, ook als iemand zijn werkritme later wijzigt.
-  const options =
-    row.type && !types.includes(row.type) ? [...types, row.type] : types;
-
-  async function save(next: Row) {
-    const key = JSON.stringify(next);
-    if (key === saved.current) return;
-    const input: SaveInput = {
-      date,
-      time_in: next.tin || null,
-      time_out: next.tout || null,
-      type: next.type,
-      comment: next.comment,
-      bike: next.bike,
-    };
-    try {
-      const r = await withTimeout(() => saveEntryFn({ data: input }), 10000);
-      // Alleen een echte bevestiging van de app telt: een foutpagina van een tussenserver is geen "opgeslagen".
-      if (!isConfirmed(r)) throw new TypeError("Geen bevestiging van de server");
-      markReachable(true);
-      dequeueDate(userId, date); // een oudere, nog wachtende versie van deze dag is nu achterhaald
-    } catch (err) {
-      if (await looksOffline(err)) {
-        // Server onbereikbaar: bewaar op dit toestel, het wordt later vanzelf doorgestuurd.
-        markReachable(false);
-        enqueue(userId, input);
-        saved.current = key;
-        qc.setQueryData<EntryRow[]>(["entries", userId, year], (old) =>
-          applyInput(old ?? [], input),
-        );
-        return;
-      }
-      toast.error(
-        `Bewaren mislukt voor ${dayLabel(date)}: ${err instanceof Error ? err.message : "onbekende fout"}`,
-      );
-      return;
-    }
-    saved.current = key;
-    void qc.invalidateQueries({ queryKey: ["entries", userId, year] });
-  }
-
-  function change(patch: Partial<Row>, saveNow: boolean) {
-    const next = { ...row, ...patch };
-    setRow(next);
-    if (saveNow) void save(next);
-  }
-
-  const field =
-    "h-10 w-full rounded-lg border border-input bg-background px-2 text-base transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 md:h-8 md:text-sm";
-  const label = "mb-0.5 block text-xs text-muted-foreground md:hidden";
-  const isToday = date === isoDate(new Date());
-  // Het huidige uur, bijgehouden zolang het de rij van vandaag is (voor het "nu"-knopje).
-  const [clock, setClock] = useState(() => nowHM());
-  useEffect(() => {
-    if (!isToday) return;
-    setClock(nowHM());
-    const t = setInterval(() => setClock(nowHM()), 15000);
-    return () => clearInterval(t);
-  }, [isToday]);
-  const restColor =
-    rest === null || rest === 0
-      ? ""
-      : rest > 0
-        ? "text-positive"
-        : "text-destructive";
-
-  // Smal scherm (gsm): een kaartje per dag. Breed scherm: een rij in de tabel (kolommen via `order`).
-  return (
-    <div
-      id={`dag-${date}`}
-      style={{ "--tone": toneOf(row.type) } as CSSProperties}
-      className={`grid grid-cols-6 items-center gap-x-3 gap-y-2 rounded-2xl border-2 bg-card p-3 shadow-[inset_6px_0_0_0_var(--tone)] md:rounded-none md:border-0 md:px-4 md:py-1.5 ${GRID} ${
-        isToday ? "bg-accent/50 md:bg-accent/40" : ""
-      }`}
-    >
-      <div className="col-span-3 whitespace-nowrap text-base font-semibold md:order-1 md:col-span-1 md:text-sm md:font-medium">
-        {dayLabel(date)}
-        {(() => {
-          const Icon = iconOf(row.type);
-          return Icon ? (
-            <Icon aria-hidden="true" className="ml-1.5 inline h-4 w-4 align-[-2px] text-muted-foreground" />
-          ) : null;
-        })()}
-        {isToday ? (
-          <span className="ml-2 inline-block -rotate-3 rounded-full bg-sun px-2 py-0.5 align-middle text-[11px] font-bold text-sun-foreground">
-            vandaag
-          </span>
+            <Undo2 aria-hidden="true" className="h-4 w-4" />
+            Ongedaan maken
+          </button>
         ) : null}
-      </div>
-      <div className="col-span-3 flex items-baseline justify-end gap-2 tabular-nums md:contents">
-        <span className="md:order-5 md:text-right">{fmtDuration(worked)}</span>
-        <span className={`md:order-6 md:text-right ${restColor}`}>
-          {fmtMinutes(rest)}
-        </span>
-      </div>
-      <label className="col-span-3 md:order-2 md:col-span-1">
-        <span className={label}>In</span>
-<TimeField
-          label={`In op ${dayLabel(date)}`}
-          className={field}
-          suggest={isToday ? clock : undefined}
-          value={row.tin}
-          onCommit={(v) => change({ tin: v }, true)}
-        />
-      </label>
-      <label className="col-span-3 md:order-3 md:col-span-1">
-        <span className={label}>Uit</span>
-<TimeField
-          label={`Uit op ${dayLabel(date)}`}
-          className={field}
-          suggest={isToday ? clock : undefined}
-          value={row.tout}
-          onCommit={(v) => change({ tout: v }, true)}
-        />
-      </label>
-      <label className="col-span-6 md:order-4 md:col-span-1">
-        <span className={label}>Type</span>
-        <select
-          className={field}
-          value={row.type}
-          onChange={(e) => change({ type: e.target.value }, true)}
+        <Link
+          to="/dagen"
+          className="rounded-full px-3 py-1.5 font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
-          {options.map((t) => (
-            <option key={t} value={t}>
-              {t || "—"}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="col-span-2 flex h-10 items-center gap-2 text-base md:order-7 md:col-span-1 md:h-auto md:text-sm">
-        <input
-          type="checkbox"
-          className="h-5 w-5 md:h-4 md:w-4"
-          aria-label={`Met de fiets op ${dayLabel(date)}`}
-          checked={row.bike}
-          onChange={(e) => change({ bike: e.target.checked }, true)}
-        />
-        <span className="md:hidden">Fiets</span>
-      </label>
-      <CommentField
-        label={`Opmerking voor ${dayLabel(date)}`}
-        className={`${field} col-span-4 md:order-8 md:col-span-1`}
-        value={row.comment}
-        onChange={(v) => change({ comment: v }, false)}
-        onBlur={() => void save(row)}
-      />
+          Uren aanpassen
+        </Link>
+      </div>
     </div>
   );
 }
