@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
+import { BeachBanner } from "@/components/beach-banner";
 import { fmtDuration, workedMinutes } from "@/lib/calc";
 import { useProfile, useYearEntries } from "@/lib/data";
 import { formatHM, isWeekendDate, isoDate, nowHM } from "@/lib/dates";
@@ -138,24 +139,19 @@ function Prikken({ userId }: { userId: string }) {
             {clock}
           </p>
         </header>
-        <div className="rounded-[2rem] bg-sky px-6 py-8 text-center text-foreground">
-          <p className="font-display text-3xl font-semibold">Het is weekend</p>
-          <p className="mt-2 text-base">
-            Zaterdag en zondag tellen niet mee, dus prikken is enkel op werkdagen.
-          </p>
-        </div>
+        <BeachBanner>
+          <div className="[text-shadow:0_1px_10px_rgb(255_255_255/0.9)]">
+            <p className="font-display text-4xl font-semibold">Het is weekend!</p>
+            <p className="mt-1 text-lg">Geniet ervan...</p>
+          </div>
+        </BeachBanner>
         {entry ? (
           <div className="space-y-2 text-center">
-            <p className="text-sm text-muted-foreground">
-              Er staat nog een prik van vandaag ({tinOf(entry)} → {toutOf(entry) || "…"}). Die telt niet mee,
-              maar je kan hem wissen.
+            <p className="text-xs text-muted-foreground">
+              Er staat nog een prik van vandaag ({tinOf(entry)} → {toutOf(entry) || "…"}) die niet meetelt.
             </p>
-            <Button
-              variant="outline"
-              disabled={saving}
-              onClick={() => void wipe()}
-            >
-              Prik van vandaag wissen
+            <Button variant="outline" size="sm" disabled={saving} onClick={() => void wipe()}>
+              Wissen
             </Button>
           </div>
         ) : null}
