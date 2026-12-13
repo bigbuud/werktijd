@@ -335,11 +335,11 @@ function Dagen({ userId }: { userId: string }) {
             sub={`${nr(sum.recupTaken)} genomen van ${nr(settings.recup_days)}`}
           />
         ) : (
-          <Tile tone="lilac" icon={Thermometer} label="Ziektedagen" value={nr(sum.sickDays)} />
+          <Tile tone="peach" icon={Thermometer} label="Ziektedagen" value={nr(sum.sickDays)} />
         )}
         <Tile
           wide={hasRecup}
-          tone="peach"
+          tone="white"
           icon={Bike}
           label="Fietspremie"
           value={euro.format(sum.bikePremium)}
