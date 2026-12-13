@@ -122,7 +122,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Icoontjes en manifest: de bewaarde kopie meteen tonen en op de achtergrond verversen.
-  if (/\.(svg|png|ico|webmanifest)$/.test(url.pathname)) {
+  if (/\.(svg|png|jpg|ico|webmanifest)$/.test(url.pathname)) {
     event.respondWith(
       caches.open(STATIC).then(async (cache) => {
         const hit = await cache.match(req);
