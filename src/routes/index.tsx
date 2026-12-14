@@ -14,7 +14,7 @@ import {
   applyPrik,
   countedStart,
   EARLIEST_START,
-  minutesSince,
+  runningMinutes,
   phaseOf,
   type PrikAction,
 } from "@/lib/prik";
@@ -173,7 +173,7 @@ function Prikken({ userId }: { userId: string }) {
 
   const tin = entry?.time_in?.slice(0, 5) ?? "";
   const tout = entry?.time_out?.slice(0, 5) ?? "";
-  const running = minutesSince(tin, clock);
+  const running = runningMinutes(tin, clock);
   const worked = entry
     ? workedMinutes(
         {
@@ -235,9 +235,34 @@ function Prikken({ userId }: { userId: string }) {
       ) : null}
 
       {phase === "klaar" ? (
-        <div className="rounded-[2rem] bg-sky px-6 py-8 text-center text-foreground">
-          <p className="font-display text-3xl font-semibold">Klaar voor vandaag</p>
-          <p className="mt-2 text-lg tabular-nums">
+        <div className="relative overflow-hidden rounded-[2rem] bg-sky px-6 py-10 text-center text-foreground">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {Array.from({ length: 14 }, (_, i) => (
+              <span
+                key={i}
+                className="confetti"
+                style={{
+                  left: `${4 + i * 7}%`,
+                  animationDelay: `${(i % 7) * 0.18}s`,
+                  animationDuration: `${2.6 + (i % 5) * 0.35}s`,
+                  background: ["#f5c518", "#2f9e6b", "#e8590c", "#3b82c4", "#fff"][i % 5],
+                }}
+              />
+            ))}
+          </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 52 52"
+            className="relative mx-auto h-16 w-16"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle className="klaar-ring" cx="26" cy="26" r="23" stroke="currentColor" strokeWidth="3" />
+            <path className="klaar-check" d="M15 27 l8 8 l15 -17" stroke="currentColor" strokeWidth="4" />
+          </svg>
+          <p className="klaar-titel relative mt-3 font-display text-3xl font-semibold">Klaar voor vandaag</p>
+          <p className="relative mt-2 text-lg tabular-nums">
             {tin} → {tout}
             {worked !== null ? ` · ${fmtDuration(worked)} gepresteerd` : ""}
           </p>
@@ -251,7 +276,7 @@ function Prikken({ userId }: { userId: string }) {
       ) : null}
 
       <div className="flex items-center justify-center gap-4 text-sm">
-        {phase === "uit" ? (
+        {phase !== "in" ? (
           <button
             type="button"
             disabled={saving}
