@@ -20,6 +20,7 @@ import { TimeField } from "@/components/time-field";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
+import { TypePicker } from "@/components/type-picker";
 import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { useRequireAal2 } from "@/lib/auth";
@@ -564,23 +565,13 @@ function DayRow({
       </label>
       <label className="col-span-6 md:order-4 md:col-span-1">
         <span className={label}>Type</span>
-        <select
+        <TypePicker
           className={field}
           value={row.type}
-          onChange={(e) => change({ type: e.target.value }, true)}
-        >
-          <option value="">—</option>
-          {orphan ? <option value={orphan}>{orphan}</option> : null}
-          {groups.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.types.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+          groups={groups}
+          orphan={orphan}
+          onChange={(t) => change({ type: t }, true)}
+        />
       </label>
       <label className="col-span-2 flex h-10 items-center gap-2 text-base md:order-7 md:col-span-1 md:h-auto md:text-sm">
         <input
