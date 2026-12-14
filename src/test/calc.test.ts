@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { restMinutes, summarize, workedMinutes, type Entry } from "@/lib/calc";
+import { ALL_TYPES, COMBO_TYPES, TYPE_GROUPS, restMinutes, summarize, workedMinutes, type Entry } from "@/lib/calc";
 
 const e = (p: Partial<Entry>): Entry => ({ date: "2026-01-05", time_in: null, time_out: null, type: "", bike: false, ...p });
 const S = { daily_minutes: 480, leave_days: 44, recup_days: 12, carry_over_minutes: 0, bike_km_one_way: 28, bike_rate: 0.37 };
@@ -77,5 +77,39 @@ describe("zorgverlof 1/2", () => {
     const e: Entry = { date: "2026-12-14", time_in: "07:00", time_out: "11:00", type: "zorgverlof 1/2", bike: false };
     expect(workedMinutes(e, 480)).toBe(240 + 240);
     expect(restMinutes(e, 480)).toBe(0);
+  });
+});
+
+describe("combinaties van halve dagen", () => {
+  const settings = { daily_minutes: 480, leave_days: 20, recup_days: 12, carry_over_minutes: 0, bike_km_one_way: 10, bike_rate: 0.35 };
+  const dag = (type: string): Entry => ({ date: "2026-12-14", time_in: null, time_out: null, type, bike: false });
+  it("tellen als een volle dag zonder prik, saldo 0", () => {
+    for (const t of COMBO_TYPES) {
+      expect(workedMinutes(dag(t), 480)).toBe(480);
+      expect(restMinutes(dag(t), 480)).toBe(0);
+    }
+  });
+  it("verlof + recup: een halve dag van elk", () => {
+    const s = summarize([dag("verlof 1/2 + recup 1/2")], settings);
+    expect(s.leaveTaken).toBe(0.5);
+    expect(s.recupTaken).toBe(0.5);
+  });
+  it("recup + thuiswerk telt enkel de halve recup", () => {
+    const s = summarize([dag("recup 1/2 + thuiswerk 1/2")], settings);
+    expect(s.recupTaken).toBe(0.5);
+    expect(s.leaveTaken).toBe(0);
+  });
+  it("verlof + thuiswerk telt enkel het halve verlof", () => {
+    const s = summarize([dag("verlof 1/2 + thuiswerk 1/2")], settings);
+    expect(s.leaveTaken).toBe(0.5);
+    expect(s.recupTaken).toBe(0);
+  });
+});
+
+describe("keuzelijst per thema", () => {
+  it("bevat elk type precies één keer", () => {
+    const all = TYPE_GROUPS.flatMap((g) => [...g.types]);
+    expect(new Set(all).size).toBe(all.length);
+    expect([...all].sort()).toEqual(ALL_TYPES.filter(Boolean).sort());
   });
 });

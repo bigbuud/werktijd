@@ -24,7 +24,7 @@ import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { useRequireAal2 } from "@/lib/auth";
 import {
-  ALL_TYPES,
+  TYPE_GROUPS,
   fmtDuration,
   fmtMinutes,
   restMinutes,
@@ -465,12 +465,13 @@ function DayRow({
   };
   const worked = workedMinutes(draft, daily);
   const rest = restMinutes(draft, daily);
-  const types = allowRecup
-    ? ALL_TYPES
-    : ALL_TYPES.filter((t) => !t.startsWith("recup"));
-  // Een bestaand recup-type blijft zichtbaar, ook als iemand zijn werkritme later wijzigt.
-  const options =
-    row.type && !types.includes(row.type) ? [...types, row.type] : types;
+  const usable = (t: string) => allowRecup || !t.includes("recup");
+  const groups = TYPE_GROUPS.map((g) => ({ ...g, types: g.types.filter(usable) })).filter(
+    (g) => g.types.length > 0,
+  );
+  // Een bestaand type dat niet (meer) in de lijst staat, blijft zichtbaar zodat het niet stilletjes verdwijnt.
+  const known = groups.some((g) => g.types.includes(row.type));
+  const orphan = row.type && !known ? row.type : null;
 
   async function save(next: Row) {
     const key = JSON.stringify(next);
@@ -568,10 +569,16 @@ function DayRow({
           value={row.type}
           onChange={(e) => change({ type: e.target.value }, true)}
         >
-          {options.map((t) => (
-            <option key={t} value={t}>
-              {t || "—"}
-            </option>
+          <option value="">—</option>
+          {orphan ? <option value={orphan}>{orphan}</option> : null}
+          {groups.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.types.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>
