@@ -228,7 +228,7 @@ function Prikken({ userId }: { userId: string }) {
           <LogOut aria-hidden="true" className="h-12 w-12" />
           <span className="font-display text-5xl font-semibold">Uitprikken</span>
           <span className="text-base opacity-85">
-            om {clock} · ingeprikt om {tin}
+            ingeprikt om {tin}
             {running !== null ? ` · al ${formatHM(running)} bezig` : ""}
           </span>
         </button>
