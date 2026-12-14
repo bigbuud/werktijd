@@ -22,7 +22,40 @@ export const DONATION_TYPES = [
   "donatie +2u zonder middagpauze",
   "donatie +3u zonder middagpauze",
 ] as const;
-export const ALL_TYPES: string[] = ["", ...FULL_DAY_TYPES, ...HALF_DAY_TYPES, ...DONATION_TYPES];
+/** Twee halve dagen afwezig op één dag: samen een volle dag, zonder te prikken. */
+export const COMBO_TYPES = [
+  "verlof 1/2 + recup 1/2",
+  "recup 1/2 + thuiswerk 1/2",
+  "verlof 1/2 + thuiswerk 1/2",
+] as const;
+export const ALL_TYPES: string[] = [
+  "",
+  ...FULL_DAY_TYPES,
+  ...HALF_DAY_TYPES,
+  ...COMBO_TYPES,
+  ...DONATION_TYPES,
+];
+
+/** Keuzelijst voor het dagtype, per thema gegroepeerd. Elk type staat in precies één groep. */
+export const TYPE_GROUPS: { label: string; types: readonly string[] }[] = [
+  {
+    label: "Verlof en recup",
+    types: ["verlof", "verlof 1/2", "recup", "recup 1/2", "dienstvrijstelling", "soc.verlof", "deeltijdswerken"],
+  },
+  { label: "Thuiswerk", types: ["thuiswerk", "thuiswerk 1/2"] },
+  { label: "Combinaties van halve dagen", types: COMBO_TYPES },
+  { label: "Ziekte", types: ["ziek", "ziek 1/2"] },
+  { label: "Gezin", types: ["omstandigheidsverlof", "zorgverlof", "zorgverlof 1/2", "ouderschapsverlof"] },
+  { label: "Bloeddonatie", types: DONATION_TYPES },
+];
+
+/** De onderdelen van een dagtype: een combinatie telt als twee halve dagen, de rest als één. */
+export function partsOf(type: string): string[] {
+  return (COMBO_TYPES as readonly string[]).includes(type) ? type.split(" + ") : [type];
+}
+
+const isFullDayType = (type: string) =>
+  (FULL_DAY_TYPES as readonly string[]).includes(type) || (COMBO_TYPES as readonly string[]).includes(type);
 
 export const LUNCH_MINUTES = 30;
 
@@ -57,7 +90,7 @@ export function workedMinutes(e: Entry, dailyMinutes: number): number | null {
   const tin = toMinutes(e.time_in);
   const tout = toMinutes(e.time_out);
   const span = tin !== null && tout !== null ? tout - tin : null;
-  if ((FULL_DAY_TYPES as readonly string[]).includes(e.type)) return dailyMinutes;
+  if (isFullDayType(e.type)) return dailyMinutes;
   if ((HALF_DAY_TYPES as readonly string[]).includes(e.type)) {
     return (span ?? 0) + dailyMinutes / 2;
   }
@@ -75,8 +108,7 @@ export function workedMinutes(e: Entry, dailyMinutes: number): number | null {
 export function restMinutes(e: Entry, dailyMinutes: number): number | null {
   const w = workedMinutes(e, dailyMinutes);
   if (w === null) return null;
-  const isFull = (FULL_DAY_TYPES as readonly string[]).includes(e.type);
-  if (!isFull && !e.time_in) return null;
+  if (!isFullDayType(e.type) && !e.time_in) return null;
   return w - dailyMinutes;
 }
 
@@ -102,10 +134,12 @@ export function summarize(entries: Entry[], s: Settings): Summary {
     // Zaterdag en zondag tellen nooit mee, ook niet als er per ongeluk een dag voor bewaard is.
     if (isWeekendDate(e.date)) continue;
     balance += restMinutes(e, s.daily_minutes) ?? 0;
-    if (e.type === "verlof") leave += 1;
-    if (e.type === "verlof 1/2") leave += 0.5;
-    if (e.type === "recup") recup += 1;
-    if (e.type === "recup 1/2") recup += 0.5;
+    for (const part of partsOf(e.type)) {
+      if (part === "verlof") leave += 1;
+      if (part === "verlof 1/2") leave += 0.5;
+      if (part === "recup") recup += 1;
+      if (part === "recup 1/2") recup += 0.5;
+    }
     if (e.type === "ziek") sick += 1;
     // Halve ziektedag = halftijds terug aan het werk, maar nog deels ziek: telt als hele dag voor de teller.
     if (e.type === "ziek 1/2") sick += 1;
