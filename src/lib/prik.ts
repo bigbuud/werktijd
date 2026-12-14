@@ -1,4 +1,4 @@
-import { toMinutes } from "@/lib/calc";
+import { LUNCH_MINUTES, toMinutes } from "@/lib/calc";
 import type { SaveInput } from "@/lib/offline";
 import type { EntryRow } from "@/lib/types";
 
@@ -64,4 +64,19 @@ export function minutesSince(timeIn: string | null | undefined, now: string): nu
   const b = toMinutes(now);
   if (a === null || b === null || b < a) return null;
   return b - a;
+}
+
+/** Vanaf dit uur is de middagpauze er al af: wie tussen 12 en 14 uur naar huis gaat, krijgt ze niet in mindering. */
+export const LUNCH_FROM = "14:00";
+
+/**
+ * Hoelang je al bezig bent, zoals je dag zal tellen: vanaf 14:00 is de middagpauze (30 min) er al af.
+ * Nooit negatief.
+ */
+export function runningMinutes(timeIn: string | null | undefined, now: string): number | null {
+  const m = minutesSince(timeIn, now);
+  if (m === null) return null;
+  const n = toMinutes(now);
+  const l = toMinutes(LUNCH_FROM);
+  return n !== null && l !== null && n >= l ? Math.max(0, m - LUNCH_MINUTES) : m;
 }
