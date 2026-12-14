@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyPrik, countedStart, minutesSince, phaseOf } from "@/lib/prik";
+import { applyPrik, countedStart, minutesSince, phaseOf, runningMinutes } from "@/lib/prik";
 import type { EntryRow } from "@/lib/types";
 
 const dag = (p: Partial<EntryRow> = {}): EntryRow => ({
@@ -86,5 +86,20 @@ describe("vroeg inprikken", () => {
   it("uitprikken geeft nooit een uur voor het in-uur", () => {
     const e = dag({ time_in: "07:00" });
     expect(applyPrik("2026-12-14", e, "uit", "06:58").time_out).toBe("07:00");
+  });
+});
+
+describe("runningMinutes", () => {
+  it("trekt voor 14:00 geen middagpauze af", () => {
+    expect(runningMinutes("07:00", "12:30")).toBe(330);
+    expect(runningMinutes("07:00", "13:59")).toBe(419);
+  });
+  it("trekt vanaf 14:00 de middagpauze (30 min) af", () => {
+    expect(runningMinutes("07:00", "14:00")).toBe(390);
+    expect(runningMinutes("07:19", "14:55")).toBe(7 * 60 + 36 - 30);
+  });
+  it("geeft null zonder in-uur en nooit een negatief getal", () => {
+    expect(runningMinutes(null, "15:00")).toBeNull();
+    expect(runningMinutes("13:50", "14:10")).toBe(0);
   });
 });
