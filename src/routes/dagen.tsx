@@ -287,12 +287,12 @@ function Dagen({ userId }: { userId: string }) {
         ? createPortal(
             <div
               aria-label="Overzicht"
-              className="mx-auto flex max-w-6xl justify-between gap-2 px-4 pb-2 text-xs animate-in fade-in slide-in-from-top-1 md:justify-start md:gap-3 md:text-sm"
+              className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-1.5 gap-y-1 px-4 pb-2 text-[11px] animate-in fade-in slide-in-from-top-1 min-[400px]:text-xs md:justify-start md:gap-3 md:text-sm"
             >
               {mini.map((m) => (
                 <span
                   key={m.k}
-                  className="flex items-baseline gap-1 rounded-full bg-secondary px-2.5 py-1"
+                  className="flex items-baseline gap-1 whitespace-nowrap rounded-full bg-secondary px-2 py-1 md:px-2.5"
                 >
                   <span className="text-muted-foreground">{m.k}</span>
                   <span className={`font-bold tabular-nums ${m.cls ?? ""}`}>
