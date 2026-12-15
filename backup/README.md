@@ -5,12 +5,13 @@ naar OneDrive. Bestandsnaam: `werktijd-JJJJ-MM-DD.sql.gz.enc`. Lokaal blijven 14
 
 ## Instellen (eenmalig, op de NAS)
 
-1. **rclone met Docker** (geen SSH of installatie nodig): het script gebruikt het image `rclone/rclone`.
-   Zoek `rclone/rclone` in Container Manager -> Register en download het, of laat het script het zelf ophalen bij de eerste run.
-   Maak de config van OneDrive **op je pc**: installeer rclone (rclone.org), voer `rclone config` uit, nieuwe remote `onedrive`,
-   type `onedrive`, log in via de browser. Kopieer daarna `rclone.conf` (zie `rclone config file`) met File Station naar
-   `/volume1/docker/werktijd/backup/rclone/rclone.conf` op de NAS. Zonder Docker kan het ook met rclone als programma op de NAS
-   (zie `backup.env.example`, optie A).
+1. **rclone-container**: in `docker-compose.yml` staat de service `rclone` (image `rclone/rclone`, container `werktijd-rclone`).
+   Maak eerst de mappen `/volume1/docker/werktijd/backup/rclone` en `.../dumps` aan (File Station) en start de stack opnieuw.
+   De container blijft draaien en het script roept er `rclone` in aan.
+   De OneDrive-koppeling maak je **op je pc** (de Microsoft-login heeft een browser nodig): installeer rclone (rclone.org),
+   voer `rclone config` uit, nieuwe remote `onedrive`, type `onedrive`, log in. Kopieer daarna `rclone.conf`
+   (zie `rclone config file`) met File Station naar `/volume1/docker/werktijd/backup/rclone/rclone.conf` op de NAS.
+   Test in Container Manager -> Container -> `werktijd-rclone` -> Terminal -> Nieuw -> `rclone lsd onedrive:`.
 2. **Wachtwoord voor de versleuteling** maken (lang en willekeurig) en in een bestand
    `/volume1/docker/werktijd/backup/passphrase` zetten. Zonder SSH kan dat met een eenmalige taak in de Taakplanner
    (Door de gebruiker gedefinieerd script, als `root`, één keer uitvoeren, daarna verwijderen):

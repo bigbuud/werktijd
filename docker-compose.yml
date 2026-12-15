@@ -36,3 +36,15 @@ services:
       SESSION_DAYS: ${SESSION_DAYS:-365}
     ports:
       - "8642:3000"
+
+  # Optioneel: rclone-container voor de back-up naar OneDrive (zie backup/README.md).
+  # Blijft gewoon draaien; backup/backup.sh roept er "rclone" in aan met "docker exec".
+  rclone:
+    image: rclone/rclone:latest
+    container_name: werktijd-rclone
+    restart: unless-stopped
+    entrypoint: ["sleep", "infinity"]
+    volumes:
+      # Hier staat rclone.conf (OneDrive-koppeling); rclone vernieuwt er zelf de token in.
+      - /volume1/docker/werktijd/backup/rclone:/config/rclone
+      - /volume1/docker/werktijd/backup/dumps:/dumps
