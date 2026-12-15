@@ -18,6 +18,8 @@ LOCAL_DIR="${LOCAL_DIR:-$DIR/dumps}"
 KEEP_LOCAL_DAYS="${KEEP_LOCAL_DAYS:-14}"
 KEEP_REMOTE_DAYS="${KEEP_REMOTE_DAYS:-30}"
 RCLONE="${RCLONE:-rclone}"
+# Pad van LOCAL_DIR zoals rclone het ziet (bij een rclone-container: de map waaraan LOCAL_DIR gekoppeld is).
+RCLONE_LOCAL_DIR="${RCLONE_LOCAL_DIR:-$LOCAL_DIR}"
 : "${PASSPHRASE_FILE:?Zet PASSPHRASE_FILE in backup.env}"
 : "${REMOTE:?Zet REMOTE in backup.env (bv. onedrive:Backups/werktijd)}"
 [ -s "$PASSPHRASE_FILE" ] || { echo "Wachtwoordbestand leeg of niet gevonden: $PASSPHRASE_FILE" >&2; exit 1; }
@@ -42,7 +44,7 @@ enc -d -in "$TMP" | gunzip | grep -q "PostgreSQL database dump" || { echo "Dump 
 mv "$TMP" "$OUT"
 echo "[$(date +%T)] Back-up gecontroleerd: $OUT ($SIZE bytes)"
 
-$RCLONE copyto "$OUT" "$REMOTE/$(basename "$OUT")"
+$RCLONE copyto "$RCLONE_LOCAL_DIR/$(basename "$OUT")" "$REMOTE/$(basename "$OUT")"
 echo "[$(date +%T)] Geupload naar $REMOTE"
 
 # Opruimen: oude lokale en externe kopieen.
