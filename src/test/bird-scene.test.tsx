@@ -9,7 +9,7 @@ describe("BirdScene", () => {
   it("ochtend zonder animatie: de vogel zit op de tak", () => {
     const { container } = render(<BirdScene mode="ochtend" />);
     expect(bird(container).getAttribute("opacity")).toBe("1.00");
-    expect(bird(container).getAttribute("transform")).toContain("translate(255.00, 382.00)");
+    expect(bird(container).getAttribute("transform")).toContain("translate(255.00, 364.00)");
   });
 
   it("avond zonder animatie: de vogel is weg en de tak blijft", () => {
