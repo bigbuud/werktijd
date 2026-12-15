@@ -58,6 +58,15 @@ const isFullDayType = (type: string) =>
   (FULL_DAY_TYPES as readonly string[]).includes(type) || (COMBO_TYPES as readonly string[]).includes(type);
 
 export const LUNCH_MINUTES = 30;
+/** Middagpauze valt tussen 12:00 en 14:00. Wie om 14:00 of vroeger vertrekt, trekt geen pauze af; na 14:00 begint de namiddag. */
+export const LUNCH_FROM = "14:00";
+
+/** Af te trekken middagpauze voor een gewone dag die om `timeOut` eindigt. */
+export function lunchDeduction(timeOut: string | null | undefined): number {
+  const t = toMinutes(timeOut ?? null);
+  const l = toMinutes(LUNCH_FROM);
+  return t !== null && l !== null && t > l ? LUNCH_MINUTES : 0;
+}
 
 export interface Entry {
   date: string; // YYYY-MM-DD
@@ -101,7 +110,7 @@ export function workedMinutes(e: Entry, dailyMinutes: number): number | null {
     return span + extra - (don[2] === "met" ? LUNCH_MINUTES : 0);
   }
   if (span === null) return null;
-  return span - LUNCH_MINUTES;
+  return span - lunchDeduction(e.time_out);
 }
 
 /** Overuren (+) of tekort (−) voor één dag. Zoals in Excel: alleen als er een in-uur is, of bij een hele afwezigheidsdag (0). */

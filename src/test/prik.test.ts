@@ -94,8 +94,9 @@ describe("runningMinutes", () => {
     expect(runningMinutes("07:00", "12:30")).toBe(330);
     expect(runningMinutes("07:00", "13:59")).toBe(419);
   });
-  it("trekt vanaf 14:00 de middagpauze (30 min) af", () => {
-    expect(runningMinutes("07:00", "14:00")).toBe(390);
+  it("om 14:00 zelf is er nog geen pauze af; erna wel (30 min)", () => {
+    expect(runningMinutes("08:00", "14:00")).toBe(360);
+    expect(runningMinutes("07:00", "14:01")).toBe(7 * 60 + 1 - 30);
     expect(runningMinutes("07:19", "14:55")).toBe(7 * 60 + 36 - 30);
   });
   it("geeft null zonder in-uur en nooit een negatief getal", () => {
