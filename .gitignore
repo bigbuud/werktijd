@@ -6,8 +6,3 @@ dist
 .env
 .env.*
 !.env.example
-
-# back-up
-backup/backup.env
-backup/dumps/
-backup/passphrase
