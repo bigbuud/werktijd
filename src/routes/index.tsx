@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { BeachBanner } from "@/components/beach-banner";
+import { BirdScene } from "@/components/bird-scene";
 import { fmtDuration, workedMinutes } from "@/lib/calc";
 import { useProfile, useYearEntries } from "@/lib/data";
 import { formatHM, isWeekendDate, isoDate, nowHM } from "@/lib/dates";
@@ -80,6 +81,9 @@ function Prikken({ userId }: { userId: string }) {
   // Dubbele tikken vangen we op, zodat één druk nooit twee keer wordt weggeschreven.
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
+  // Telt op bij elke geslaagde prik; de vogelscène speelt dan zijn animatie af.
+  const [inRun, setInRun] = useState(0);
+  const [outRun, setOutRun] = useState(0);
 
   async function prik(action: PrikAction) {
     if (busy.current || !entries.data) return;
@@ -94,6 +98,8 @@ function Prikken({ userId }: { userId: string }) {
       const input = applyPrik(day, existing, action, at);
       const result = await saveDay(qc, userId, input);
       if (result === "failed") return;
+      if (action === "in") setInRun((n) => n + 1);
+      if (action === "uit") setOutRun((n) => n + 1);
       navigator.vibrate?.(40);
       const wait = result === "queued" ? " Het wacht op verbinding en wordt later doorgestuurd." : "";
       if (action === "in") {
@@ -234,39 +240,18 @@ function Prikken({ userId }: { userId: string }) {
         </button>
       ) : null}
 
+      {phase === "uit" ? <BirdScene mode="ochtend" playKey={inRun} /> : null}
+
       {phase === "klaar" ? (
-        <div className="relative overflow-hidden rounded-[2rem] bg-sky px-6 py-10 text-center text-foreground">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            {Array.from({ length: 14 }, (_, i) => (
-              <span
-                key={i}
-                className="confetti"
-                style={{
-                  left: `${4 + i * 7}%`,
-                  animationDelay: `${(i % 7) * 0.18}s`,
-                  animationDuration: `${2.6 + (i % 5) * 0.35}s`,
-                  background: ["#f5c518", "#2f9e6b", "#e8590c", "#3b82c4", "#fff"][i % 5],
-                }}
-              />
-            ))}
-          </div>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 52 52"
-            className="relative mx-auto h-16 w-16"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle className="klaar-ring" cx="26" cy="26" r="23" stroke="currentColor" strokeWidth="3" />
-            <path className="klaar-check" d="M15 27 l8 8 l15 -17" stroke="currentColor" strokeWidth="4" />
-          </svg>
-          <p className="klaar-titel relative mt-3 font-display text-3xl font-semibold">Klaar voor vandaag</p>
-          <p className="relative mt-2 text-lg tabular-nums">
+        <BirdScene mode="avond" playKey={outRun}>
+          <p className="klaar-titel font-display text-4xl font-semibold text-white [text-shadow:0_2px_12px_rgb(0_0_0/0.55)]">
+            Klaar voor vandaag
+          </p>
+          <p className="mt-2 text-lg tabular-nums text-white/90 [text-shadow:0_1px_8px_rgb(0_0_0/0.55)]">
             {tin} → {tout}
             {worked !== null ? ` · ${fmtDuration(worked)} gepresteerd` : ""}
           </p>
-        </div>
+        </BirdScene>
       ) : null}
 
       {special ? (
