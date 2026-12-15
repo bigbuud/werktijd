@@ -5,23 +5,31 @@ naar OneDrive. Bestandsnaam: `werktijd-JJJJ-MM-DD.sql.gz.enc`. Lokaal blijven 14
 
 ## Instellen (eenmalig, op de NAS)
 
-1. **rclone installeren** op de NAS (de binary van rclone.org, bv. naar `/usr/local/bin/rclone`) en OneDrive koppelen:
-   `rclone config` -> nieuwe remote `onedrive` -> type `onedrive`. De inlog van Microsoft doe je op je pc via
-   `rclone authorize "onedrive"` als de NAS geen browser heeft. Test met `rclone lsd onedrive:`.
-2. **Wachtwoord voor de versleuteling** maken (lang en willekeurig) en in een bestand zetten:
+1. **rclone met Docker** (geen SSH of installatie nodig): het script gebruikt het image `rclone/rclone`.
+   Zoek `rclone/rclone` in Container Manager -> Register en download het, of laat het script het zelf ophalen bij de eerste run.
+   Maak de config van OneDrive **op je pc**: installeer rclone (rclone.org), voer `rclone config` uit, nieuwe remote `onedrive`,
+   type `onedrive`, log in via de browser. Kopieer daarna `rclone.conf` (zie `rclone config file`) met File Station naar
+   `/volume1/docker/werktijd/backup/rclone/rclone.conf` op de NAS. Zonder Docker kan het ook met rclone als programma op de NAS
+   (zie `backup.env.example`, optie A).
+2. **Wachtwoord voor de versleuteling** maken (lang en willekeurig) en in een bestand
+   `/volume1/docker/werktijd/backup/passphrase` zetten. Zonder SSH kan dat met een eenmalige taak in de Taakplanner
+   (Door de gebruiker gedefinieerd script, als `root`, één keer uitvoeren, daarna verwijderen):
    ```
-   mkdir -p /volume1/docker/werktijd/backup
+   mkdir -p /volume1/docker/werktijd/backup/rclone /volume1/docker/werktijd/backup/dumps
    openssl rand -base64 32 > /volume1/docker/werktijd/backup/passphrase
    chmod 600 /volume1/docker/werktijd/backup/passphrase
+   cat /volume1/docker/werktijd/backup/passphrase
    ```
+   (met "Uitvoeruitvoer opslaan" aan zie je daar het wachtwoord om te bewaren; je kunt ook zelf een tekstbestand
+   met een eigen lang wachtwoord maken in File Station.)
    **Bewaar dit wachtwoord ook buiten de NAS** (wachtwoordmanager), samen met `APP_SECRET` uit je `.env`.
    Zonder het wachtwoord zijn de back-ups onleesbaar, zonder `APP_SECRET` werkt 2FA niet meer na een herstel.
-3. **Script en config** naar de NAS kopiëren (`backup.sh`, `restore.sh`, `backup.env.example`), dan:
-   `cp backup.env.example backup.env` en pas de paden aan. `chmod +x *.sh`.
-4. **Proefrun**: `./backup.sh` -> controleer dat het bestand op OneDrive staat.
+3. **Script en config** met File Station naar `/volume1/docker/werktijd/backup/` kopiëren (`backup.sh`, `restore.sh`, `backup.env.example`), dan:
+   `cp backup.env.example backup.env` en pas de paden aan. De scripts hoeven niet uitvoerbaar te zijn als je ze in de taak met `bash ...` start.
+4. **Proefrun**: maak in de Taakplanner (zie 5) de taak aan en kies "Uitvoeren" (rechtermuisknop) -> controleer dat het bestand op OneDrive staat.
 5. **Plannen**: DSM -> Configuratiescherm -> Taakplanner -> Aanmaken -> Geplande taak -> Door de gebruiker gedefinieerd script.
-   Gebruiker `root`, elke dag om 20:00, commando `/volume1/docker/werktijd/backup/backup.sh`.
-   Zet bij "Taakinstellingen" e-mailmelding aan voor "abnormale beëindiging": het script stopt met een fout
+   Gebruiker `root`, elke dag om 20:00, commando `bash /volume1/docker/werktijd/backup/backup.sh`.
+   Zet bij "Taakinstellingen" ook "Uitvoeruitvoer opslaan" aan om het logboek te zien, en e-mailmelding aan voor "abnormale beëindiging": het script stopt met een fout
    als de dump, de controle of de upload mislukt.
 
 ## Terugzetten na een crash
