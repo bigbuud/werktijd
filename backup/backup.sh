@@ -21,7 +21,7 @@ RCLONE="${RCLONE:-rclone}"
 # Pad van LOCAL_DIR zoals rclone het ziet (bij een rclone-container: de map waaraan LOCAL_DIR gekoppeld is).
 RCLONE_LOCAL_DIR="${RCLONE_LOCAL_DIR:-$LOCAL_DIR}"
 : "${PASSPHRASE_FILE:?Zet PASSPHRASE_FILE in backup.env}"
-: "${REMOTE:?Zet REMOTE in backup.env (bv. onedrive:Backups/werktijd)}"
+REMOTE="${REMOTE:-}"   # leeg = niet uploaden (je laat de rclone-GUI de map synchroniseren)
 [ -s "$PASSPHRASE_FILE" ] || { echo "Wachtwoordbestand leeg of niet gevonden: $PASSPHRASE_FILE" >&2; exit 1; }
 
 mkdir -p "$LOCAL_DIR"
@@ -44,10 +44,14 @@ enc -d -in "$TMP" | gunzip | grep -q "PostgreSQL database dump" || { echo "Dump 
 mv "$TMP" "$OUT"
 echo "[$(date +%T)] Back-up gecontroleerd: $OUT ($SIZE bytes)"
 
-$RCLONE copyto "$RCLONE_LOCAL_DIR/$(basename "$OUT")" "$REMOTE/$(basename "$OUT")"
-echo "[$(date +%T)] Geupload naar $REMOTE"
+if [ -n "$REMOTE" ]; then
+  $RCLONE copyto "$RCLONE_LOCAL_DIR/$(basename "$OUT")" "$REMOTE/$(basename "$OUT")"
+  echo "[$(date +%T)] Geupload naar $REMOTE"
+  $RCLONE delete "$REMOTE" --min-age "${KEEP_REMOTE_DAYS}d" --include 'werktijd-*.sql.gz.enc'
+else
+  echo "[$(date +%T)] REMOTE leeg: niet geupload, enkel lokaal bewaard in $LOCAL_DIR"
+fi
 
-# Opruimen: oude lokale en externe kopieen.
+# Oude lokale kopieen opruimen.
 find "$LOCAL_DIR" -name 'werktijd-*.sql.gz.enc' -mtime +"$KEEP_LOCAL_DAYS" -delete
-$RCLONE delete "$REMOTE" --min-age "${KEEP_REMOTE_DAYS}d" --include 'werktijd-*.sql.gz.enc'
 echo "[$(date +%T)] Klaar."
