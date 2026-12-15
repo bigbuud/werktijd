@@ -5,6 +5,15 @@ const e = (p: Partial<Entry>): Entry => ({ date: "2026-01-05", time_in: null, ti
 const S = { daily_minutes: 480, leave_days: 44, recup_days: 12, carry_over_minutes: 0, bike_km_one_way: 28, bike_rate: 0.37 };
 
 describe("rekenregels", () => {
+  it("vertrek tussen 12 en 14 uur (of om 14:00): geen middagpauze af", () => {
+    expect(workedMinutes(e({ time_in: "08:00", time_out: "14:00" }), 480)).toBe(360);
+    expect(workedMinutes(e({ time_in: "07:00", time_out: "12:30" }), 480)).toBe(330);
+    expect(workedMinutes(e({ time_in: "07:00", time_out: "13:15" }), 480)).toBe(375);
+  });
+  it("vertrek na 14:00: 30 minuten middagpauze af", () => {
+    expect(workedMinutes(e({ time_in: "08:00", time_out: "14:01" }), 480)).toBe(361 - 30);
+    expect(workedMinutes(e({ time_in: "07:00", time_out: "15:30" }), 480)).toBe(480);
+  });
   it("gewone dag trekt 30 min middagpauze af", () => {
     expect(workedMinutes(e({ time_in: "07:08", time_out: "16:18" }), 480)).toBe(520);
     expect(restMinutes(e({ time_in: "07:08", time_out: "16:18" }), 480)).toBe(40);
