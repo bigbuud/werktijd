@@ -36,3 +36,19 @@ services:
       SESSION_DAYS: ${SESSION_DAYS:-365}
     ports:
       - "8642:3000"
+    # De Dockerfile bevat een healthcheck op /healthz (die controleert ook de database). Docker toont
+    # de container dan als "unhealthy", maar herstart hem niet. Wil je automatisch herstarten, haal dan
+    # de # voor het label hieronder en voor het blok "autoheal" weg.
+    # labels:
+    #   - autoheal=true
+
+  # Optioneel: herstart containers met het label autoheal=true zodra ze "unhealthy" zijn.
+  # Let op: autoheal heeft toegang tot de Docker-socket, en daarmee tot alle containers op de NAS.
+  # autoheal:
+  #   image: willfarrell/autoheal:latest
+  #   container_name: autoheal
+  #   restart: always
+  #   environment:
+  #     AUTOHEAL_CONTAINER_LABEL: autoheal
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
