@@ -169,19 +169,26 @@ export function withTimeout<T>(run: () => Promise<T>, ms: number): Promise<T> {
   });
 }
 
-/** Bereikt de browser de app-server echt? Een statisch bestand, nooit uit de cache. */
+/**
+ * Bereikt de browser de app echt, én kan de app met zijn database praten? /healthz doet een
+ * `select 1`, nooit uit de cache (?ping gaat altijd langs het netwerk). Een statisch bestand was
+ * niet genoeg: als alleen de database wegviel, antwoordde de app nog en bleef de offline-modus uit.
+ */
 export async function serverReachable(): Promise<boolean> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 5000);
   try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 4000);
-    const res = await fetch(`/favicon.svg?ping=${Date.now()}`, {
+    const res = await fetch(`/healthz?ping=${Date.now()}`, {
       cache: "no-store",
       signal: ctrl.signal,
     });
-    clearTimeout(t);
-    return res.ok && (res.headers.get("content-type") ?? "").includes("svg");
+    if (!res.ok) return false;
+    // Een foutpagina van een tussenserver (Cloudflare) kan als 200 binnenkomen: eis onze eigen bevestiging.
+    return isConfirmed(await res.json());
   } catch {
     return false;
+  } finally {
+    clearTimeout(t);
   }
 }
 

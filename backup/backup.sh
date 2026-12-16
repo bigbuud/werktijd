@@ -27,7 +27,8 @@ REMOTE_DUMPS="$REMOTE:Synology_Backups/werktijd_dumps"
 
 KEEP_LOCAL_DAYS=14        # lokale dumps bewaren
 KEEP_REMOTE_DAYS=60       # dumps op OneDrive bewaren
-RAW_COPY=1                # 1 = ook ruwe data-map spiegelen (met korte downtime), 0 = alleen dumps
+RAW_COPY="${RAW_COPY:-0}"  # 0 = alleen dumps (geen downtime, aanbevolen), 1 = ook ruwe data-map spiegelen (database ~1 min uit)
+APP_CONTAINER="${APP_CONTAINER:-werktijd}"   # wordt herstart na een database-stop (RAW_COPY=1)
 
 # Naam uit docker-compose.yml (container_name). Leeg laten = automatisch zoeken.
 # (zie: docker ps -a --format '{{.Names}}')
@@ -64,7 +65,12 @@ cleanup() {
     docker start "$CONTAINER" >/dev/null
     for i in $(seq 1 30); do
       if docker exec "$CONTAINER" sh -c 'pg_isready -U "$POSTGRES_USER"' >/dev/null 2>&1; then
-        log "Postgres is weer bereikbaar."; STOPPED=0; return
+        log "Postgres is weer bereikbaar."; STOPPED=0
+        if docker inspect "$APP_CONTAINER" >/dev/null 2>&1; then
+          log "App-container $APP_CONTAINER herstarten (verbinding met de database vernieuwen)..."
+          docker restart "$APP_CONTAINER" >/dev/null || { log "WAARSCHUWING: herstart van $APP_CONTAINER mislukt."; FAIL=1; }
+        fi
+        return
       fi
       sleep 2
     done
@@ -98,7 +104,8 @@ fi
 
 log "Test OneDrive-verbinding..."
 if ! rc lsd "$REMOTE:" --max-depth 0 >/dev/null; then
-  log "FOUT: rclone kan '$REMOTE:' niet bereiken. Token verlopen? Zie README (rclone config reconnect)."
+  log "FOUT: rclone kan '$REMOTE:' niet bereiken; zie de rclone-melding hierboven."
+  log "Veel voorkomend: 'ObjectHandle is Invalid' = verkeerde drive_id in de config; 'invalid_grant' = token verlopen. Zie README."
   exit 1
 fi
 

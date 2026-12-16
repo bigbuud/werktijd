@@ -5,9 +5,9 @@
 | Wat | Waar lokaal | Waar op OneDrive | Bewaartijd |
 |---|---|---|---|
 | `pg_dump` (aanbevolen herstelbron, versie-onafhankelijk) | `/volume1/docker/werktijd/backups/` | `Synology_Backups/werktijd_dumps/` | 14 dagen lokaal, 60 dagen OneDrive |
-| Ruwe Postgres data-map (spiegel, met kortstondige downtime) | `/volume1/docker/werktijd/postgres/` | `Synology_Backups/werktijd_postgres/` | alleen laatste stand |
+| Ruwe Postgres data-map (spiegel) — **standaard uit**, zet `RAW_COPY=1` aan (database ~1 min uit) | `/volume1/docker/werktijd/postgres/` | `Synology_Backups/werktijd_postgres/` | alleen laatste stand |
 
-Dagelijks maakt het script eerst een online dump (app blijft draaien), controleert die met `pg_restore --list`, uploadt hem, ruimt oude dumps op en spiegelt daarna de ruwe map (container ~enkele seconden tot minuten uit). De container wordt altijd weer gestart, ook als rclone faalt.
+Dagelijks maakt het script een online dump (de app blijft draaien, geen downtime), controleert die met `pg_restore --list`, uploadt hem en ruimt oude dumps op. Alleen met `RAW_COPY=1` spiegelt het daarna ook de ruwe map: dan staat de database kort uit, wordt hij altijd weer gestart (ook als rclone faalt) en wordt de app-container herstart zodat die zijn databaseverbinding vernieuwt.
 
 ## Installatie (eenmalig)
 
@@ -83,8 +83,9 @@ Doe minstens één keer per kwartaal een herstel-test op een tweede, lege Postgr
 
 | Symptoom | Oorzaak / oplossing |
 |---|---|
-| `kan '$REMOTE:' niet bereiken` | OneDrive-token verlopen. Opnieuw verbinden: `docker run --rm -it -v /volume1/docker/rclone/config:/config/rclone rclone/rclone:latest config reconnect onedrive:` (bij een headless NAS: autorisatie via `rclone authorize "onedrive"` op je pc en token plakken) |
+| `ObjectHandle is Invalid` | Verkeerde `drive_id` in de rclone-config. Verwijder de regels `drive_id` en `drive_type` en voer `config reconnect onedrive:` uit (rclone kiest dan zelf het juiste station). |
+| `kan '$REMOTE:' niet bereiken` met `invalid_grant` | OneDrive-token verlopen. Opnieuw verbinden: `docker run --rm -it -v /volume1/docker/rclone/config:/config/rclone rclone/rclone:latest config reconnect onedrive:` (bij een headless NAS: autorisatie via `rclone authorize "onedrive"` op je pc en token plakken) |
 | Preflight vindt geen/meerdere containers | `CONTAINER=` bovenaan het script invullen |
 | `POSTGRES_USER niet gezet` | Variabelen in compose toevoegen, of in het script `pg_dump -U <user> -d <db>` hardcoden |
 | Container start niet na back-up | `docker logs NAAM`; meestal rechten op de data-map |
-| Back-up duurt lang | Dumps zijn klein; de ruwe map groeit door WAL. Zet `RAW_COPY=0` als je de dumps voldoende vindt (geen downtime meer) |
+| Back-up duurt lang | Zet `RAW_COPY=0` (de standaard) als je de ruwe-mapkopie niet nodig hebt |
