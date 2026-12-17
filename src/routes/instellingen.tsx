@@ -249,6 +249,17 @@ function Instellingen({
       <TwoFactorSection on={totpOn} />
       <OfflineSection />
       <DeleteAccountSection />
+
+      <footer className="border-t pt-6 text-sm text-muted-foreground">
+        <a
+          href="https://github.com/bigbuud/werktijd"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline underline-offset-4 hover:text-foreground"
+        >
+          Werktijd op GitHub
+        </a>
+      </footer>
     </div>
   );
 }
