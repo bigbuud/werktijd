@@ -49,9 +49,9 @@ const COLUMNS: Column[] = [
   { key: "verlof", head: "Verlof" },
   { key: "recup", head: "Recup" },
   { key: "ziek", head: "Ziek" },
-  { key: "thuiswerk", head: "Thuis" },
+  { key: "thuiswerk", head: "Thuiswerk" },
   { key: "gezin", head: "Gezin" },
-  { key: "overig", head: "Overig" },
+  { key: "soc", head: "Soc." },
   { key: "donatie", head: "Bloed" },
 ];
 
@@ -203,8 +203,8 @@ function YearTiles({ year, total }: { year: number; total: AbsenceCounts }) {
     extra.push({ label: "Thuiswerk", value: total.thuiswerk, tone: "bg-card border-2 text-foreground" });
   if (total.gezin > 0)
     extra.push({ label: "Gezin", value: total.gezin, tone: "bg-card border-2 text-foreground" });
-  if (total.overig > 0)
-    extra.push({ label: "Overig", value: total.overig, tone: "bg-card border-2 text-foreground" });
+  if (total.soc > 0)
+    extra.push({ label: "Sociaal verlof", value: total.soc, tone: "bg-card border-2 text-foreground" });
 
   return (
     <section aria-label={`Totalen ${year}`} className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -213,7 +213,7 @@ function YearTiles({ year, total }: { year: number; total: AbsenceCounts }) {
         tone="bg-sun text-sun-foreground"
         label={`Afwezig in ${year}`}
         value={total.afwezig}
-        sub="verlof, recup, ziek, gezin en overig samen"
+        sub="verlof, recup, ziek, gezin en sociaal verlof samen"
       />
       <Tile tone="bg-sky text-foreground" label="Verlof" value={total.verlof} />
       <Tile tone="bg-peach text-foreground" label="Recup" value={total.recup} />
@@ -255,7 +255,12 @@ function CountTable({
   total?: AbsenceCounts;
   totalLabel?: string;
 }) {
-  const grid = "grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))_3.25rem] items-center gap-x-1 px-2 md:grid-cols-[4rem_repeat(7,minmax(0,1fr))_4.5rem] md:gap-x-2 md:px-4";
+  // Sociaal verlof is een uitzondering: de kolom verschijnt alleen als het in deze tabel voorkomt.
+  const showSoc = rows.some((r) => (r.counts?.soc ?? 0) > 0);
+  const columns = COLUMNS.filter((c) => c.key !== "soc" || showSoc);
+  const grid = showSoc
+    ? "grid grid-cols-[2.5rem_repeat(7,minmax(min-content,1fr))_3rem] items-center gap-x-0.5 px-2 md:grid-cols-[4rem_repeat(7,minmax(min-content,1fr))_4.5rem] md:gap-x-2 md:px-4"
+    : "grid grid-cols-[2.5rem_repeat(6,minmax(min-content,1fr))_3rem] items-center gap-x-0.5 px-2 md:grid-cols-[4rem_repeat(6,minmax(min-content,1fr))_4.5rem] md:gap-x-2 md:px-4";
   const cell = (v: number, bold = false) =>
     v === 0 ? (
       <span className="text-center text-muted-foreground/60" aria-label="geen">
@@ -271,7 +276,7 @@ function CountTable({
         className={`${grid} bg-secondary py-2.5 text-[10px] font-semibold text-muted-foreground md:text-xs`}
       >
         <span />
-        {COLUMNS.map((c) => (
+        {columns.map((c) => (
           <span key={c.key} className="text-center">
             {c.head}
           </span>
@@ -284,7 +289,7 @@ function CountTable({
             <span className="font-semibold capitalize" title={r.full}>
               {r.label}
             </span>
-            {COLUMNS.map((c) => (
+            {columns.map((c) => (
               <Fragment key={c.key}>
                 {r.counts ? cell(r.counts[c.key]) : <span className="text-center">…</span>}
               </Fragment>
@@ -296,7 +301,7 @@ function CountTable({
       {total ? (
         <div className={`${grid} border-t-2 bg-secondary py-2.5 font-semibold`}>
           <span>{totalLabel}</span>
-          {COLUMNS.map((c) => (
+          {columns.map((c) => (
             <Fragment key={c.key}>{cell(total[c.key], true)}</Fragment>
           ))}
           {cell(total.afwezig, true)}
@@ -309,10 +314,11 @@ function CountTable({
 function Legend() {
   return (
     <p className="text-xs text-muted-foreground">
-      <strong>Afwezig</strong> = verlof + recup + ziek + gezin + overig.
-      Gezin is omstandigheids-, zorg- en ouderschapsverlof; overig is sociaal
-      verlof, dienstvrijstelling en deeltijdswerken. Thuiswerk en bloeddonatie
-      (Bloed) tellen niet als afwezig. Weekenddagen tellen nooit mee. Een halve
+      <strong>Afwezig</strong> = verlof + recup + ziek + gezin + sociaal verlof.
+      Gezin is omstandigheids-, zorg- en ouderschapsverlof; Soc. is
+      sociaal verlof (die kolom verschijnt alleen als je het gebruikt). Thuiswerk en
+      bloeddonatie (Bloed) tellen niet als afwezig. Dienstvrijstelling en
+      deeltijdswerken staan niet in dit overzicht. Weekenddagen tellen nooit mee. Een halve
       ziektedag (ziek ½) telt als een hele dag, zoals bij de teller op Dagen.
     </p>
   );

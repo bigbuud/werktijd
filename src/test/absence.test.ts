@@ -22,13 +22,18 @@ describe("jaaroverzicht afwezigheid", () => {
     expect(r.months[0]).toMatchObject({ verlof: 1.5, afwezig: 1.5 });
     expect(r.months[1]).toMatchObject({ recup: 1, ziek: 2, afwezig: 3 });
     expect(r.months[2]).toMatchObject({ thuiswerk: 1.5, gezin: 1.5, afwezig: 1.5 });
-    expect(r.months[3]).toMatchObject({ overig: 1, donatie: 1, afwezig: 1 });
-    expect(r.total).toMatchObject({ verlof: 1.5, recup: 1, ziek: 2, thuiswerk: 1.5, gezin: 1.5, overig: 1, donatie: 1, afwezig: 7 });
+    expect(r.months[3]).toMatchObject({ soc: 1, donatie: 1, afwezig: 1 });
+    expect(r.total).toMatchObject({ verlof: 1.5, recup: 1, ziek: 2, thuiswerk: 1.5, gezin: 1.5, soc: 1, donatie: 1, afwezig: 7 });
   });
 
   it("een combinatie van halve dagen telt bij beide soorten een halve dag", () => {
     const r = summarizeAbsence([e("2026-05-04", "verlof 1/2 + recup 1/2"), e("2026-05-05", "recup 1/2 + thuiswerk 1/2")]);
     expect(r.total).toMatchObject({ verlof: 0.5, recup: 1, thuiswerk: 0.5, afwezig: 1.5 });
+  });
+
+  it("dienstvrijstelling en deeltijdswerken tellen niet mee als afwezig", () => {
+    const r = summarizeAbsence([e("2026-06-02", "dienstvrijstelling"), e("2026-06-03", "deeltijdswerken")]);
+    expect(r.total.afwezig).toBe(0);
   });
 
   it("weekenddagen en gewone werkdagen tellen niet mee", () => {
