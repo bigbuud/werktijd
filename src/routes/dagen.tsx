@@ -34,6 +34,7 @@ import {
   workedMinutes,
   type Entry,
 } from "@/lib/calc";
+import { GO_TODAY_EVENT } from "@/lib/navigation";
 import { useProfile, useYearEntries, toSettings } from "@/lib/data";
 import { MONTHS, dayLabel, isoDate, nowHM, weekdaysOfMonth } from "@/lib/dates";
 
@@ -210,7 +211,10 @@ function Dagen({ userId }: { userId: string }) {
   const days = useMemo(() => weekdaysOfMonth(year, month), [year, month]);
 
   // Bij het openen naar vandaag scrollen. Valt vandaag in het weekend, dan naar de volgende werkdag.
+  // De links naar deze pagina zetten resetScroll uit, anders zet de router de pagina daarna weer
+  // bovenaan of op de oude scrollstand.
   const scrolled = useRef(false);
+  const [scrollTick, setScrollTick] = useState(0);
   const ready = !profile.isLoading && !entries.isLoading;
   useEffect(() => {
     if (!ready || scrolled.current) return;
@@ -224,7 +228,20 @@ function Dagen({ userId }: { userId: string }) {
     const visible = r.top >= 120 && r.bottom <= window.innerHeight;
     // Breed scherm: enkel scrollen als de rij buiten beeld valt, zodat de tegels bovenaan zichtbaar blijven.
     if (small || !visible) el.scrollIntoView({ block: "center" });
-  }, [ready, days]);
+  }, [ready, days, scrollTick]);
+
+  // Klikt iemand in de balk op "Dagen" terwijl hij al op deze pagina is: terug naar de huidige maand en vandaag.
+  useEffect(() => {
+    const onGoToday = () => {
+      const d = new Date();
+      setYear(d.getFullYear());
+      setMonth(d.getMonth());
+      scrolled.current = false;
+      setScrollTick((t) => t + 1);
+    };
+    window.addEventListener(GO_TODAY_EVENT, onGoToday);
+    return () => window.removeEventListener(GO_TODAY_EVENT, onGoToday);
+  }, []);
 
   // Kleine samenvatting in de bovenbalk (gsm en pc), zodra de grote tegels uit beeld zijn.
   const tilesRef = useRef<HTMLElement>(null);
