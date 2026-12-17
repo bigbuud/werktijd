@@ -274,6 +274,7 @@ function Prikken({ userId }: { userId: string }) {
         ) : null}
         <Link
           to="/dagen"
+          resetScroll={false}
           className="rounded-full px-3 py-1.5 font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           Uren aanpassen

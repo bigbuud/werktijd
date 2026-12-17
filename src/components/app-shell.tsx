@@ -14,6 +14,7 @@ import {
   useOfflineState,
 } from "@/lib/offline";
 import { SESSION_KEY } from "@/lib/auth";
+import { GO_TODAY_EVENT } from "@/lib/navigation";
 import { logoutFn, saveEntryFn } from "@/server/api.functions";
 import type { SessionUser } from "@/lib/types";
 
@@ -192,6 +193,9 @@ export function AppShell({
             </Link>
             <Link
               to="/dagen"
+              // Anders zet de router de pagina terug bovenaan of op de oude stand; Dagen scrollt zelf naar vandaag.
+              resetScroll={false}
+              onClick={() => window.dispatchEvent(new Event(GO_TODAY_EVENT))}
               className={linkClass}
               activeProps={{ className: activeClass }}
             >
