@@ -34,6 +34,8 @@ services:
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
       # Aantal dagen dat je ingelogd blijft voor je opnieuw wachtwoord + 2FA-code moet geven.
       SESSION_DAYS: ${SESSION_DAYS:-365}
+      # Optioneel: link naar de broncode onderaan Instellingen. Leeg = geen link.
+      REPO_URL: ${REPO_URL:-}
     ports:
       - "8642:3000"
     # De Dockerfile bevat een healthcheck op /healthz (die controleert ook de database). Docker toont

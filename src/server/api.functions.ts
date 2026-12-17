@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { ALL_TYPES } from "../lib/calc";
 import { passwordProblem } from "../lib/password";
+import { parseRepoUrl } from "../lib/repo-url";
 import type { AdminUserRow, EntryRow, ProfileData, SessionInfo } from "../lib/types";
 import {
   base32Encode,
@@ -484,3 +485,11 @@ export const resetPasswordFn = createServerFn({ method: "POST" })
     }
     return { ok: true as const };
   });
+
+/** Link naar de broncode, enkel voor ingelogde gebruikers. Komt uit REPO_URL in .env; leeg = geen link. */
+export const getRepoUrlFn = createServerFn({ method: "GET" }).handler(
+  async (): Promise<string | null> => {
+    await requireAal2();
+    return parseRepoUrl(process.env["REPO_URL"]);
+  },
+);
