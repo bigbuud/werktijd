@@ -14,6 +14,12 @@ export function renderErrorPage(): string {
       a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
       .primary { background: #111; color: #fff; }
       .secondary { background: #fff; color: #111; border-color: #d1d5db; }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0f1a14; color: #eef3ef; }
+        p { color: #a9b8ae; }
+        .primary { background: #eef3ef; color: #0f1a14; }
+        .secondary { background: #1b2a21; color: #eef3ef; border-color: #3a4d41; }
+      }
     </style>
   </head>
   <body>

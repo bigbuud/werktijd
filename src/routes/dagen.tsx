@@ -129,7 +129,7 @@ function Tile({
       {hero ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/35"
+          className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/35 dark:bg-white/10"
         />
       ) : null}
       <div className="relative flex items-center gap-2 text-sm font-semibold opacity-80">

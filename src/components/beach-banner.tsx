@@ -8,7 +8,7 @@ export function BeachBanner({ children }: { children: React.ReactNode }) {
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover object-left"
       />
-      <div className="relative flex min-h-52 items-center justify-center pl-28 pr-6 text-center md:absolute md:inset-0 md:min-h-0 md:px-28">
+      <div className="relative flex min-h-52 items-center justify-center pl-28 pr-6 text-center text-[oklch(0.27_0.055_160)] md:absolute md:inset-0 md:min-h-0 md:px-28">
         {children}
       </div>
     </div>
