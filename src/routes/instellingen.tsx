@@ -14,6 +14,7 @@ import { readWorkbook, type ImportResult } from "@/lib/excel-import";
 import { formatHM, parseHM } from "@/lib/dates";
 import { clearLocalCaches, isConfirmed, useOfflineState } from "@/lib/offline";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
+import { THEME_LABELS, useTheme, type Theme } from "@/lib/theme";
 import {
   changePasswordFn,
   deleteOwnAccountFn,
@@ -219,6 +220,8 @@ function Instellingen({
         </Button>
       </form>
 
+      <AppearanceSection />
+
       <section className="space-y-2 border-t pt-6">
         <h2 className="text-lg font-semibold">Mijn gegevens</h2>
         <p className="text-sm text-muted-foreground">
@@ -236,6 +239,40 @@ function Instellingen({
       <OfflineSection />
       <DeleteAccountSection />
     </div>
+  );
+}
+
+const THEME_CHOICES: Theme[] = ["licht", "donker", "systeem"];
+
+/** Licht of donker; geldt meteen en alleen op dit toestel (dus zonder "Bewaren"). */
+function AppearanceSection() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <section className="space-y-2 border-t pt-6">
+      <h2 className="text-lg font-semibold">Weergave</h2>
+      <div role="radiogroup" aria-label="Weergave" className="grid grid-cols-3 gap-2">
+        {THEME_CHOICES.map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="radio"
+            aria-checked={theme === t}
+            onClick={() => setTheme(t)}
+            className={`h-10 rounded-full border-2 px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              theme === t
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-input bg-background text-foreground hover:bg-secondary"
+            }`}
+          >
+            {THEME_LABELS[t]}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Geldt meteen, alleen op dit toestel. Bij “Automatisch” volgt Werktijd de instelling van je
+        telefoon of computer.
+      </p>
+    </section>
   );
 }
 
