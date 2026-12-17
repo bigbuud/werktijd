@@ -168,15 +168,18 @@ export function summarize(entries: Entry[], s: Settings): Summary {
   };
 }
 
-/** Dagen per soort afwezigheid. Halve dagen tellen 0,5; "afwezig" is het totaal van de afwezigheidssoorten. */
+/**
+ * Dagen per soort afwezigheid. Halve dagen tellen 0,5; "afwezig" is verlof + recup + ziek + gezin + sociaal verlof.
+ * Dienstvrijstelling en deeltijdswerken worden hier bewust niet geteld.
+ */
 export interface AbsenceCounts {
   verlof: number;
   recup: number;
   ziek: number;
   /** Omstandigheids-, zorg- en ouderschapsverlof. */
   gezin: number;
-  /** Sociaal verlof, dienstvrijstelling en deeltijdswerken. */
-  overig: number;
+  /** Sociaal verlof (soc.verlof). */
+  soc: number;
   /** Thuiswerk telt niet als afwezig. */
   thuiswerk: number;
   /** Aantal bloeddonaties (geen afwezigheid: je werkt die dag gewoon). */
@@ -189,7 +192,7 @@ export const emptyCounts = (): AbsenceCounts => ({
   recup: 0,
   ziek: 0,
   gezin: 0,
-  overig: 0,
+  soc: 0,
   thuiswerk: 0,
   donatie: 0,
   afwezig: 0,
@@ -201,7 +204,6 @@ const GEZIN_PARTS: Record<string, number> = {
   "zorgverlof 1/2": 0.5,
   ouderschapsverlof: 1,
 };
-const OVERIG_PARTS: Record<string, number> = { "soc.verlof": 1, dienstvrijstelling: 1, deeltijdswerken: 1 };
 
 export interface YearAbsence {
   total: AbsenceCounts;
@@ -227,14 +229,14 @@ export function summarizeAbsence(entries: Entry[]): YearAbsence {
       else if (part === "ziek" || part === "ziek 1/2") m.ziek += 1;
       else if (part === "thuiswerk") m.thuiswerk += 1;
       else if (part === "thuiswerk 1/2") m.thuiswerk += 0.5;
+      else if (part === "soc.verlof") m.soc += 1;
       else if (part in GEZIN_PARTS) m.gezin += GEZIN_PARTS[part]!;
-      else if (part in OVERIG_PARTS) m.overig += OVERIG_PARTS[part]!;
     }
     if (e.type.startsWith("donatie ")) m.donatie += 1;
   }
   const total = emptyCounts();
   for (const m of months) {
-    m.afwezig = m.verlof + m.recup + m.ziek + m.gezin + m.overig;
+    m.afwezig = m.verlof + m.recup + m.ziek + m.gezin + m.soc;
     for (const k of Object.keys(total) as (keyof AbsenceCounts)[]) total[k] += m[k];
   }
   return { total, months };
