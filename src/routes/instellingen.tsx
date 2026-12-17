@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -20,7 +20,6 @@ import {
   deleteOwnAccountFn,
   disableTotpFn,
   exportEntriesFn,
-  getRepoUrlFn,
   importEntriesFn,
   startTotpSetupFn,
   updateProfileFn,
@@ -60,13 +59,6 @@ function Instellingen({
   totpOn: boolean;
 }) {
   const qc = useQueryClient();
-  // De link staat niet in de code maar in REPO_URL op de server; zonder die variabele geen link.
-  const { data: repoUrl } = useQuery({
-    queryKey: ["repoUrl"],
-    queryFn: () => getRepoUrlFn(),
-    staleTime: Infinity,
-    retry: false,
-  });
   const profile = useProfile(userId);
   const [name, setName] = useState("");
   const [week, setWeek] = useState<40 | 38>(40);
@@ -258,18 +250,16 @@ function Instellingen({
       <OfflineSection />
       <DeleteAccountSection />
 
-      {repoUrl ? (
-        <footer className="border-t pt-6 text-sm text-muted-foreground">
-          <a
-            href={repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold underline underline-offset-4 hover:text-foreground"
-          >
-            Werktijd op GitHub
-          </a>
-        </footer>
-      ) : null}
+      <footer className="border-t pt-6 text-sm text-muted-foreground">
+        <a
+          href="https://github.com/bigbuud/werktijd"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold underline underline-offset-4 hover:text-foreground"
+        >
+          Werktijd op GitHub
+        </a>
+      </footer>
     </div>
   );
 }
