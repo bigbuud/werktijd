@@ -16,6 +16,7 @@ import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as InstellingenRouteImport } from './routes/instellingen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MfaRouteImport } from './routes/mfa'
+import { Route as OverzichtRouteImport } from './routes/overzicht'
 import { Route as ResetRouteImport } from './routes/reset'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const MfaRoute = MfaRouteImport.update({
   path: '/mfa',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OverzichtRoute = OverzichtRouteImport.update({
+  id: '/overzicht',
+  path: '/overzicht',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetRoute = ResetRouteImport.update({
   id: '/reset',
   path: '/reset',
@@ -67,6 +73,7 @@ export interface FileRoutesByFullPath {
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
+  '/overzicht': typeof OverzichtRoute
   '/reset': typeof ResetRoute
 }
 export interface FileRoutesByTo {
@@ -77,6 +84,7 @@ export interface FileRoutesByTo {
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
+  '/overzicht': typeof OverzichtRoute
   '/reset': typeof ResetRoute
 }
 export interface FileRoutesById {
@@ -88,6 +96,7 @@ export interface FileRoutesById {
   '/instellingen': typeof InstellingenRoute
   '/login': typeof LoginRoute
   '/mfa': typeof MfaRoute
+  '/overzicht': typeof OverzichtRoute
   '/reset': typeof ResetRoute
 }
 export interface FileRouteTypes {
@@ -100,6 +109,7 @@ export interface FileRouteTypes {
     | '/instellingen'
     | '/login'
     | '/mfa'
+    | '/overzicht'
     | '/reset'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/instellingen'
     | '/login'
     | '/mfa'
+    | '/overzicht'
     | '/reset'
   id:
     | '__root__'
@@ -120,6 +131,7 @@ export interface FileRouteTypes {
     | '/instellingen'
     | '/login'
     | '/mfa'
+    | '/overzicht'
     | '/reset'
   fileRoutesById: FileRoutesById
 }
@@ -131,6 +143,7 @@ export interface RootRouteChildren {
   InstellingenRoute: typeof InstellingenRoute
   LoginRoute: typeof LoginRoute
   MfaRoute: typeof MfaRoute
+  OverzichtRoute: typeof OverzichtRoute
   ResetRoute: typeof ResetRoute
 }
 
@@ -185,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MfaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/overzicht': {
+      id: '/overzicht'
+      path: '/overzicht'
+      fullPath: '/overzicht'
+      preLoaderRoute: typeof OverzichtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset': {
       id: '/reset'
       path: '/reset'
@@ -203,6 +223,7 @@ const rootRouteChildren: RootRouteChildren = {
   InstellingenRoute: InstellingenRoute,
   LoginRoute: LoginRoute,
   MfaRoute: MfaRoute,
+  OverzichtRoute: OverzichtRoute,
   ResetRoute: ResetRoute,
 }
 export const routeTree = rootRouteImport

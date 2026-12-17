@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -221,6 +221,17 @@ function Instellingen({
       </form>
 
       <AppearanceSection />
+
+      <section className="space-y-2 border-t pt-6">
+        <h2 className="text-lg font-semibold">Jaaroverzicht</h2>
+        <p className="text-sm text-muted-foreground">
+          Hoeveel dagen je per jaar verlof, recup of ziek was, per maand en
+          voor alle jaren samen.
+        </p>
+        <Button asChild variant="outline">
+          <Link to="/overzicht">Bekijk het overzicht</Link>
+        </Button>
+      </section>
 
       <section className="space-y-2 border-t pt-6">
         <h2 className="text-lg font-semibold">Mijn gegevens</h2>

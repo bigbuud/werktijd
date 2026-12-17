@@ -46,9 +46,10 @@ export function useProfile(userId: string) {
   });
 }
 
-export function useYearEntries(userId: string, year: number) {
-  return useQuery({
-    queryKey: ["entries", userId, year],
+/** Query voor de dagen van één jaar; gedeeld zodat het overzicht en de dagenpagina dezelfde kopie gebruiken. */
+export function yearEntriesQuery(userId: string, year: number) {
+  return {
+    queryKey: ["entries", userId, year] as const,
     queryFn: async () =>
       mergeQueue(
         await loadWithCache(
@@ -59,7 +60,11 @@ export function useYearEntries(userId: string, year: number) {
         userId,
         year,
       ),
-  });
+  };
+}
+
+export function useYearEntries(userId: string, year: number) {
+  return useQuery(yearEntriesQuery(userId, year));
 }
 
 export function toSettings(p: ProfileData): Settings {

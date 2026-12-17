@@ -168,6 +168,78 @@ export function summarize(entries: Entry[], s: Settings): Summary {
   };
 }
 
+/** Dagen per soort afwezigheid. Halve dagen tellen 0,5; "afwezig" is het totaal van de afwezigheidssoorten. */
+export interface AbsenceCounts {
+  verlof: number;
+  recup: number;
+  ziek: number;
+  /** Omstandigheids-, zorg- en ouderschapsverlof. */
+  gezin: number;
+  /** Sociaal verlof, dienstvrijstelling en deeltijdswerken. */
+  overig: number;
+  /** Thuiswerk telt niet als afwezig. */
+  thuiswerk: number;
+  /** Aantal bloeddonaties (geen afwezigheid: je werkt die dag gewoon). */
+  donatie: number;
+  afwezig: number;
+}
+
+export const emptyCounts = (): AbsenceCounts => ({
+  verlof: 0,
+  recup: 0,
+  ziek: 0,
+  gezin: 0,
+  overig: 0,
+  thuiswerk: 0,
+  donatie: 0,
+  afwezig: 0,
+});
+
+const GEZIN_PARTS: Record<string, number> = {
+  omstandigheidsverlof: 1,
+  zorgverlof: 1,
+  "zorgverlof 1/2": 0.5,
+  ouderschapsverlof: 1,
+};
+const OVERIG_PARTS: Record<string, number> = { "soc.verlof": 1, dienstvrijstelling: 1, deeltijdswerken: 1 };
+
+export interface YearAbsence {
+  total: AbsenceCounts;
+  /** Index 0 = januari. */
+  months: AbsenceCounts[];
+}
+
+/**
+ * Telt de afwezigheden van een jaar, in totaal en per maand. Zelfde regels als `summarize`:
+ * weekenddagen tellen nooit mee en "ziek 1/2" telt als een hele ziektedag.
+ */
+export function summarizeAbsence(entries: Entry[]): YearAbsence {
+  const months = Array.from({ length: 12 }, emptyCounts);
+  for (const e of entries) {
+    if (isWeekendDate(e.date)) continue;
+    const m = months[Number(e.date.slice(5, 7)) - 1];
+    if (!m) continue;
+    for (const part of partsOf(e.type)) {
+      if (part === "verlof") m.verlof += 1;
+      else if (part === "verlof 1/2") m.verlof += 0.5;
+      else if (part === "recup") m.recup += 1;
+      else if (part === "recup 1/2") m.recup += 0.5;
+      else if (part === "ziek" || part === "ziek 1/2") m.ziek += 1;
+      else if (part === "thuiswerk") m.thuiswerk += 1;
+      else if (part === "thuiswerk 1/2") m.thuiswerk += 0.5;
+      else if (part in GEZIN_PARTS) m.gezin += GEZIN_PARTS[part]!;
+      else if (part in OVERIG_PARTS) m.overig += OVERIG_PARTS[part]!;
+    }
+    if (e.type.startsWith("donatie ")) m.donatie += 1;
+  }
+  const total = emptyCounts();
+  for (const m of months) {
+    m.afwezig = m.verlof + m.recup + m.ziek + m.gezin + m.overig;
+    for (const k of Object.keys(total) as (keyof AbsenceCounts)[]) total[k] += m[k];
+  }
+  return { total, months };
+}
+
 /** Gemiddelde uren per week over de laatste 4 maanden tot `today`. */
 export function weeklyAverageHours(entries: Entry[], dailyMinutes: number, today: Date): number {
   const from = new Date(today);
