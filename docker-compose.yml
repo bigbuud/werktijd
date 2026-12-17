@@ -21,7 +21,8 @@ services:
       retries: 5
 
   werktijd:
-    image: ghcr.io/bigbuud/werktijd:latest
+    # Staat niet in de code: zet WERKTIJD_IMAGE in .env (zie .env.example).
+    image: ${WERKTIJD_IMAGE:?Zet WERKTIJD_IMAGE in .env}
     container_name: werktijd
     restart: unless-stopped
     depends_on:
