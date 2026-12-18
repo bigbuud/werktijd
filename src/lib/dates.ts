@@ -81,3 +81,8 @@ export function parseTimeInput(raw: string): string | null {
 export function nowHM(d: Date = new Date()): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
+
+/** Eind december (20 t.e.m. 31 december): tijd om te tonen hoe je verlof meeneemt naar volgend jaar. */
+export function isCarryOverSeason(now: Date): boolean {
+  return now.getMonth() === 11 && now.getDate() >= 20;
+}
