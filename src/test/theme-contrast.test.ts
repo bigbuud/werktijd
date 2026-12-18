@@ -8,12 +8,22 @@ import { describe, expect, it } from "vitest";
  */
 const css = readFileSync(path.resolve(__dirname, "../styles.css"), "utf8");
 
-function tokens(selector: string): Record<string, string> {
-  const start = css.indexOf(`${selector} {`);
+function tokensAt(marker: string): Record<string, string> {
+  const start = css.indexOf(marker);
+  if (start < 0) throw new Error(`blok niet gevonden: ${marker}`);
   const body = css.slice(start, css.indexOf("\n}", start));
   const out: Record<string, string> = {};
   for (const m of body.matchAll(/--([a-z0-9-]+):\s*(oklch\([^)]*\))/g)) out[m[1]!] = m[2]!;
   return out;
+}
+
+const ACCENT_IDS = ["bos", "oceaan", "viooltje", "roos", "mandarijn"];
+
+/** Alle tokens van een weergave: basis (licht of donker) met daaroverheen het kleurthema. */
+function themeTokens(mode: "licht" | "donker", accent: string): Record<string, string> {
+  const base = mode === "licht" ? tokensAt(":root {\n  --radius") : tokensAt(".dark {\n  color-scheme");
+  const over = mode === "licht" ? tokensAt(`[data-accent="${accent}"] {`) : tokensAt(`.dark[data-accent="${accent}"],`);
+  return { ...base, ...over };
 }
 
 type RGB = [number, number, number];
@@ -69,17 +79,29 @@ const PAIRS: [fg: string, bg: string][] = [
   ["sidebar-foreground", "sidebar"],
   ["sidebar-primary-foreground", "sidebar-primary"],
   ["sidebar-accent-foreground", "sidebar-accent"],
+  ["panel-foreground", "panel"],
 ];
 
-describe.each([".dark"])("contrast in %s", (selector) => {
-  const t = { ...tokens(":root"), ...(selector === ".dark" ? tokens(".dark") : {}) };
+// Bestaand in het lichte thema (rood net onder 4,5:1); hier niet aangepast.
+const KNOWN_LIGHT: string[] = ["destructive|background", "destructive|card"];
 
-  it.each(PAIRS)("%s op %s is leesbaar", (fg, bg) => {
-    expect(contrast(toRgb(t[fg]!), toRgb(t[bg]!))).toBeGreaterThanOrEqual(4.5);
-  });
+describe.each(["licht", "donker"] as const)("contrast in %s", (mode) => {
+  describe.each(ACCENT_IDS)("kleurthema %s", (accent) => {
+    const t = themeTokens(mode, accent);
+    const pairs = PAIRS.filter(([fg, bg]) => !(mode === "licht" && KNOWN_LIGHT.includes(`${fg}|${bg}`)));
 
-  it.each(["sky", "lilac", "peach", "card", "background"])("tekst met opacity-75 op %s blijft leesbaar", (bg) => {
-    const text = mix(toRgb(t["foreground"]!), toRgb(t[bg]!), 0.75);
-    expect(contrast(text, toRgb(t[bg]!))).toBeGreaterThanOrEqual(4.5);
+    it.each(pairs)("%s op %s is leesbaar", (fg, bg) => {
+      expect(contrast(toRgb(t[fg]!), toRgb(t[bg]!))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(["sky", "lilac", "peach", "card", "background"])("tekst met opacity-75 op %s blijft leesbaar", (bg) => {
+      const text = mix(toRgb(t["foreground"]!), toRgb(t[bg]!), 0.75);
+      expect(contrast(text, toRgb(t[bg]!))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("het zijpaneel houdt ook de gedempte tekst (70%) leesbaar", () => {
+      const text = mix(toRgb(t["panel-foreground"]!), toRgb(t["panel"]!), 0.7);
+      expect(contrast(text, toRgb(t["panel"]!))).toBeGreaterThanOrEqual(4.5);
+    });
   });
 });
