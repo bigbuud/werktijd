@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CommentField } from "@/components/comment-field";
+import { LeaveCarryBanner } from "@/components/leave-carry-banner";
 import type { SaveInput } from "@/lib/offline";
 import { saveDay } from "@/lib/save-day";
 import { TimeField } from "@/components/time-field";
@@ -300,6 +301,9 @@ function Dagen({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
+      {year === now.getFullYear() ? (
+        <LeaveCarryBanner leaveLeft={sum.leaveLeft} now={now} />
+      ) : null}
       {slot && !tilesVisible
         ? createPortal(
             <div
