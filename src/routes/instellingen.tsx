@@ -14,7 +14,8 @@ import { readWorkbook, type ImportResult } from "@/lib/excel-import";
 import { formatHM, parseHM } from "@/lib/dates";
 import { clearLocalCaches, isConfirmed, useOfflineState } from "@/lib/offline";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
-import { THEME_LABELS, useTheme, type Theme } from "@/lib/theme";
+import { ACCENTS, THEME_LABELS, useAccent, useTheme, type Theme } from "@/lib/theme";
+import { readStartPage, setStartPage, START_LABELS, type StartPage } from "@/lib/start-page";
 import {
   changePasswordFn,
   deleteOwnAccountFn,
@@ -221,6 +222,7 @@ function Instellingen({
       </form>
 
       <AppearanceSection />
+      <StartPageSection />
 
       <section className="space-y-2 border-t pt-6">
         <h2 className="text-lg font-semibold">Jaaroverzicht</h2>
@@ -269,8 +271,9 @@ const THEME_CHOICES: Theme[] = ["licht", "donker", "systeem"];
 /** Licht of donker; geldt meteen en alleen op dit toestel (dus zonder "Bewaren"). */
 function AppearanceSection() {
   const { theme, setTheme } = useTheme();
+  const { accent, setAccent } = useAccent();
   return (
-    <section className="space-y-2 border-t pt-6">
+    <section className="space-y-3 border-t pt-6">
       <h2 className="text-lg font-semibold">Weergave</h2>
       <div role="radiogroup" aria-label="Weergave" className="grid grid-cols-3 gap-2">
         {THEME_CHOICES.map((t) => (
@@ -293,6 +296,73 @@ function AppearanceSection() {
       <p className="text-xs text-muted-foreground">
         Geldt meteen, alleen op dit toestel. Bij “Automatisch” volgt Werktijd de instelling van je
         telefoon of computer.
+      </p>
+
+      <h3 className="pt-1 text-sm font-semibold">Kleur</h3>
+      <div role="radiogroup" aria-label="Kleur" className="grid grid-cols-5 gap-2">
+        {ACCENTS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="radio"
+            aria-checked={accent === a.id}
+            onClick={() => setAccent(a.id)}
+            className={`flex flex-col items-center gap-1.5 rounded-2xl border-2 px-1 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              accent === a.id ? "border-primary bg-secondary" : "border-transparent hover:bg-secondary"
+            }`}
+          >
+            {/* data-accent: het bolletje toont de kleuren van dat thema, ook als een ander thema actief is. */}
+            <span
+              data-accent={a.id}
+              className="flex h-8 w-full max-w-14 overflow-hidden rounded-full border-2 border-input"
+              aria-hidden="true"
+            >
+              <span className="flex-1 bg-background" />
+              <span className="flex-1 bg-primary" />
+            </span>
+            <span className="text-[11px] font-semibold leading-none text-foreground sm:text-xs">
+              {a.label}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const START_CHOICES: StartPage[] = ["prikken", "dagen"];
+
+/** Welke pagina opent bij het starten van de app; geldt meteen en alleen op dit toestel. */
+function StartPageSection() {
+  // localStorage bestaat pas in de browser: eerst "prikken" tonen en bij het laden de echte keuze zetten.
+  const [start, setStart] = useState<StartPage>("prikken");
+  useEffect(() => setStart(readStartPage()), []);
+  return (
+    <section className="space-y-2 border-t pt-6">
+      <h2 className="text-lg font-semibold">Startpagina</h2>
+      <div role="radiogroup" aria-label="Startpagina" className="grid grid-cols-2 gap-2">
+        {START_CHOICES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={start === c}
+            onClick={() => {
+              setStartPage(c);
+              setStart(c);
+            }}
+            className={`h-10 rounded-full border-2 px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              start === c
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-input bg-background text-foreground hover:bg-secondary"
+            }`}
+          >
+            {START_LABELS[c]}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Dit scherm opent als je de app start of inlogt. Geldt alleen op dit toestel.
       </p>
     </section>
   );

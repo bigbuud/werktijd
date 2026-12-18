@@ -16,6 +16,38 @@ export const THEME_LABELS: Record<Theme, string> = {
   systeem: "Automatisch",
 };
 
+/**
+ * Kleurthema, los van licht/donker. De kleuren zelf staan als [data-accent="..."] in styles.css.
+ * Ook per toestel bewaard.
+ */
+export type Accent = "bos" | "oceaan" | "viooltje" | "roos" | "mandarijn";
+
+export const ACCENT_KEY = "wt:kleur";
+export const DEFAULT_ACCENT: Accent = "bos";
+
+export const ACCENTS: { id: Accent; label: string }[] = [
+  { id: "bos", label: "Bos" },
+  { id: "oceaan", label: "Oceaan" },
+  { id: "viooltje", label: "Viooltje" },
+  { id: "roos", label: "Roos" },
+  { id: "mandarijn", label: "Mandarijn" },
+];
+
+const isAccent = (v: unknown): v is Accent => ACCENTS.some((a) => a.id === v);
+
+export function readAccent(): Accent {
+  try {
+    const v = window.localStorage.getItem(ACCENT_KEY);
+    return isAccent(v) ? v : DEFAULT_ACCENT;
+  } catch {
+    return DEFAULT_ACCENT;
+  }
+}
+
+export function applyAccent(accent: Accent) {
+  document.documentElement.setAttribute("data-accent", accent);
+}
+
 const isTheme = (v: unknown): v is Theme => v === "licht" || v === "donker" || v === "systeem";
 
 export function readTheme(): Theme {
@@ -60,6 +92,16 @@ export function setTheme(theme: Theme) {
   notify();
 }
 
+export function setAccent(accent: Accent) {
+  try {
+    window.localStorage.setItem(ACCENT_KEY, accent);
+  } catch {
+    /* opslag geblokkeerd: de keuze geldt dan alleen tot de pagina herlaadt */
+  }
+  applyAccent(accent);
+  notify();
+}
+
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
   // Bij "automatisch" meeverhuizen wanneer het toestel zelf wisselt (bv. bij zonsondergang).
@@ -80,6 +122,9 @@ function subscribe(onChange: () => void) {
   const onStorage = (e: StorageEvent) => {
     if (e.key === THEME_KEY) {
       applyTheme(readTheme());
+      onChange();
+    } else if (e.key === ACCENT_KEY) {
+      applyAccent(readAccent());
       onChange();
     }
   };
@@ -102,8 +147,13 @@ export function useTheme() {
   return { theme, resolved, setTheme };
 }
 
+export function useAccent() {
+  const accent = useSyncExternalStore(subscribe, readAccent, () => DEFAULT_ACCENT);
+  return { accent, setAccent };
+}
+
 /**
  * Draait in <head>, vóór de eerste tekening, zodat een donkere pagina niet eerst even oplicht.
  * Moet dezelfde logica hebben als applyTheme/resolveTheme hierboven.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});var d=t==="donker"||(t==="systeem"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var e=document.documentElement;var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});var d=t==="donker"||(t==="systeem"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)e.classList.add("dark");var a=localStorage.getItem(${JSON.stringify(ACCENT_KEY)});if(${JSON.stringify(ACCENTS.map((x) => x.id))}.indexOf(a)>=0)e.setAttribute("data-accent",a)}catch(x){}})();`;

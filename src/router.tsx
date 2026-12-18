@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { initStartRedirect } from "./lib/start-page";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
@@ -13,6 +14,9 @@ export const getRouter = () => {
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.
     defaultPreloadStaleTime: 0,
   });
+
+  // De startpagina (Prikken of Dagen) geldt alleen als de app op "/" of het inlogscherm geopend wordt.
+  if (typeof window !== "undefined") initStartRedirect(window.location.pathname);
 
   return router;
 };

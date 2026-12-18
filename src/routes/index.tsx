@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LogIn, LogOut, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/prik";
 import { Button } from "@/components/ui/button";
 import { saveDay } from "@/lib/save-day";
+import { takeStartRedirect } from "@/lib/start-page";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,7 +38,17 @@ export const Route = createFileRoute("/")({
 
 function PrikPage() {
   const auth = useRequireAal2();
-  if (!auth.ready || !auth.user)
+  const navigate = useNavigate();
+  // Wie Dagen als startpagina koos, wordt bij het openen van de app (of na inloggen) doorgestuurd.
+  const toDagen = useRef<boolean | null>(null);
+  if (auth.ready && auth.user && toDagen.current === null) {
+    toDagen.current = takeStartRedirect() === "dagen";
+  }
+  const redirect = toDagen.current === true;
+  useEffect(() => {
+    if (redirect) void navigate({ to: "/dagen", replace: true, resetScroll: false });
+  }, [redirect, navigate]);
+  if (!auth.ready || !auth.user || redirect)
     return <FullPageMessage>Laden…</FullPageMessage>;
   return (
     <AppShell user={auth.user}>

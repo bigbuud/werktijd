@@ -15,6 +15,7 @@ import {
 } from "@/lib/offline";
 import { SESSION_KEY } from "@/lib/auth";
 import { GO_TODAY_EVENT } from "@/lib/navigation";
+import { resetStartRedirect } from "@/lib/start-page";
 import { logoutFn, saveEntryFn } from "@/server/api.functions";
 import type { SessionUser } from "@/lib/types";
 
@@ -46,7 +47,7 @@ export function Mark({ className = "h-9 w-9" }: { className?: string }) {
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-screen bg-background md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-primary p-10 text-primary-foreground dark:bg-[oklch(0.33_0.08_158)] dark:text-[oklch(0.985_0.01_120)] md:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-panel p-10 text-panel-foreground md:flex">
         {/* grote klokring als decor, zoals in het logo */}
         <svg viewBox="0 0 200 200" className="pointer-events-none absolute -bottom-24 -right-24 h-[30rem] w-[30rem] text-sun opacity-20" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
           <circle cx="100" cy="100" r="92" />
@@ -61,12 +62,12 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <p className="font-display text-5xl leading-[1.05]">
             Tik je uren in, Werktijd telt mee.
           </p>
-          <p className="max-w-sm text-lg text-primary-foreground/80 dark:text-[oklch(0.985_0.01_120/0.8)]">
+          <p className="max-w-sm text-lg text-panel-foreground/80">
             Overuren, verlof, recup en je fietspremie: je ziet meteen hoe je
             ervoor staat.
           </p>
         </div>
-        <p className="relative text-sm text-primary-foreground/65 dark:text-[oklch(0.985_0.01_120/0.7)]">
+        <p className="relative text-sm text-panel-foreground/70">
           Je gegevens blijven van jou. De beheerder kijkt niet mee.
         </p>
       </aside>
@@ -110,6 +111,7 @@ export function AppShell({
     }
     clearLocalCaches();
     qc.clear();
+    resetStartRedirect();
     void navigate({ to: "/login" });
   }
 
