@@ -168,7 +168,7 @@ function Prikken({ userId }: { userId: string }) {
             {clock}
           </p>
         </header>
-        <BeachBanner>
+        <BeachBanner now={now}>
           <div className="[text-shadow:0_1px_10px_rgb(255_255_255/0.9)]">
             <p className="font-display text-4xl font-semibold">Het is weekend!</p>
             <p className="mt-1 text-lg">Geniet ervan...</p>
