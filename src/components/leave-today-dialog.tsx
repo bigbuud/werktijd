@@ -11,7 +11,7 @@ import { isLeaveType } from "@/lib/calc";
 import { useYearEntries } from "@/lib/data";
 import { isoDate, isWeekendDate, seasonOf, type Season } from "@/lib/dates";
 
-/** Foto in de zomer, een sneeuwlandschap in de winter (met zomerkleren zou een trolley in de sneeuw raar zijn). */
+/** Foto in de zomer, een wintergezicht met trolley en ski's in de winter. */
 export const LEAVE_IMAGE: Record<Season, { src: string; alt: string }> = {
   zomer: {
     src: "/verlof-vandaag.jpg",
@@ -19,7 +19,7 @@ export const LEAVE_IMAGE: Record<Season, { src: string; alt: string }> = {
   },
   winter: {
     src: "/verlof-vandaag-winter.svg",
-    alt: "Een sneeuwman met zonnebril, muts en sjaal staat tussen de dennenbomen naast een rode trolley en een paar ski's.",
+    alt: "Een rode trolley met een sjaal om het handvat en een paar ski's staan in de sneeuw, met een verlicht berghuisje tussen de dennenbomen.",
   },
 };
 
