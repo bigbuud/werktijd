@@ -86,3 +86,14 @@ export function nowHM(d: Date = new Date()): string {
 export function isCarryOverSeason(now: Date): boolean {
   return now.getMonth() === 11 && now.getDate() >= 20;
 }
+
+export type Season = "winter" | "zomer";
+
+/**
+ * Winter = december, januari en februari (meteorologisch). De rest van het jaar blijft het de gewone, zonnige weergave.
+ * Bepaalt welke plaatjes de weekend- en verlofmeldingen tonen.
+ */
+export function seasonOf(now: Date): Season {
+  const m = now.getMonth();
+  return m === 11 || m <= 1 ? "winter" : "zomer";
+}

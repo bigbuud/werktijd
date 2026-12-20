@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
-import { BeachBanner } from "@/components/beach-banner";
+import { WeekendBanner } from "@/components/weekend-banner";
 import { BirdScene } from "@/components/bird-scene";
 import { fmtDuration, workedMinutes } from "@/lib/calc";
 import { useProfile, useYearEntries } from "@/lib/data";
@@ -168,12 +168,12 @@ function Prikken({ userId }: { userId: string }) {
             {clock}
           </p>
         </header>
-        <BeachBanner>
+        <WeekendBanner now={now}>
           <div className="[text-shadow:0_1px_10px_rgb(255_255_255/0.9)]">
             <p className="font-display text-4xl font-semibold">Het is weekend!</p>
             <p className="mt-1 text-lg">Geniet ervan...</p>
           </div>
-        </BeachBanner>
+        </WeekendBanner>
         {entry ? (
           <div className="space-y-2 text-center">
             <p className="text-xs text-muted-foreground">
