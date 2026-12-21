@@ -54,25 +54,6 @@ export function partsOf(type: string): string[] {
   return (COMBO_TYPES as readonly string[]).includes(type) ? type.split(" + ") : [type];
 }
 
-/** Soorten verlof waarbij je op die dag niet (volledig) hoort te werken; ziekte, thuiswerk en donatie horen er niet bij. */
-const LEAVE_PARTS = new Set([
-  "verlof",
-  "verlof 1/2",
-  "recup",
-  "recup 1/2",
-  "soc.verlof",
-  "dienstvrijstelling",
-  "ouderschapsverlof",
-  "omstandigheidsverlof",
-  "zorgverlof",
-  "zorgverlof 1/2",
-]);
-
-/** Staat er voor deze dag verlof ingepland (hele dag, halve dag of een combinatie met verlof/recup)? */
-export function isLeaveType(type: string): boolean {
-  return partsOf(type).some((p) => LEAVE_PARTS.has(p));
-}
-
 const isFullDayType = (type: string) =>
   (FULL_DAY_TYPES as readonly string[]).includes(type) || (COMBO_TYPES as readonly string[]).includes(type);
 
