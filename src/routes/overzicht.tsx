@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
+import { YearHeatmap } from "@/components/year-heatmap";
 import { useRequireAal2 } from "@/lib/auth";
 import { summarizeAbsence, type AbsenceCounts } from "@/lib/calc";
 import { yearEntriesQuery } from "@/lib/data";
@@ -132,6 +133,13 @@ function Overzicht({ userId }: { userId: string }) {
       ) : (
         <>
           <YearTiles year={year} total={current.absence.total} />
+          <section className="space-y-3">
+            <h2 className="text-lg font-semibold">Kalender {year}</h2>
+            <YearHeatmap
+              entries={results[years.indexOf(year)]?.data ?? []}
+              year={year}
+            />
+          </section>
           <section className="space-y-2">
             <h2 className="text-lg font-semibold">Per maand in {year}</h2>
             <CountTable

@@ -123,6 +123,8 @@
   --t-overig: oklch(0.7 0.05 160);
   --t-zorg: oklch(0.74 0.14 350);
   --t-werk: oklch(0.88 0.17 96);
+  /* Gewerkte dag in de jaarkalender: zacht geel; in donker helderder, zodat het donkere cijfer leesbaar blijft. */
+  --t-werk-soft: color-mix(in oklab, var(--t-werk) 42%, transparent);
   --chart-1: oklch(0.4 0.1 158); --chart-2: oklch(0.88 0.17 96); --chart-3: oklch(0.58 0.2 25); --chart-4: oklch(0.65 0.17 305); --chart-5: oklch(0.47 0.045 160);
   --sidebar: oklch(0.96 0.02 150); --sidebar-foreground: oklch(0.27 0.055 160); --sidebar-primary: oklch(0.4 0.1 158); --sidebar-primary-foreground: oklch(0.985 0.01 120); --sidebar-accent: oklch(0.92 0.13 98); --sidebar-accent-foreground: oklch(0.3 0.07 120); --sidebar-border: oklch(0.9 0.025 150); --sidebar-ring: oklch(0.55 0.14 155);
 }
@@ -136,6 +138,7 @@
 
 .dark {
   color-scheme: dark;
+  --t-werk-soft: color-mix(in oklab, var(--t-werk) 74%, transparent);
   --background: oklch(0.2 0.03 160);
   --foreground: oklch(0.95 0.02 150);
   --card: oklch(0.25 0.035 160);

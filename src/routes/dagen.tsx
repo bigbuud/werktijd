@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CommentField } from "@/components/comment-field";
+import { LeaveBar } from "@/components/leave-bar";
 import { LeaveCarryBanner } from "@/components/leave-carry-banner";
 import type { SaveInput } from "@/lib/offline";
 import { saveDay } from "@/lib/save-day";
@@ -108,7 +109,7 @@ function Tile({
   tone,
   hero,
   wide,
-  progress,
+  bar,
   battery,
 }: {
   label: string;
@@ -118,8 +119,8 @@ function Tile({
   tone: Tone;
   hero?: boolean;
   wide?: boolean;
-  /** 0 tot 1: hoeveel van het totaal al genomen is. */
-  progress?: number | undefined;
+  /** Verlofbalk: genomen, gepland (in de toekomst) en totaal aantal dagen. */
+  bar?: { done: number; planned: number; total: number } | undefined;
   battery?: { total: number; left: number } | undefined;
 }) {
   return (
@@ -146,14 +147,7 @@ function Tile({
         {value}
       </div>
       {battery ? <BatteryGauge total={battery.total} left={battery.left} /> : null}
-      {progress !== undefined ? (
-        <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10">
-          <div
-            className="h-full rounded-full bg-primary"
-            style={{ width: `${Math.min(Math.max(progress, 0), 1) * 100}%` }}
-          />
-        </div>
-      ) : null}
+      {bar ? <LeaveBar {...bar} /> : null}
       {sub ? <div className="relative mt-2 text-sm opacity-75">{sub}</div> : null}
     </div>
   );
@@ -272,7 +266,7 @@ function Dagen({ userId }: { userId: string }) {
 
   const settings = toSettings(profile.data);
   const list: Entry[] = entries.data ?? [];
-  const sum = summarize(list, settings);
+  const sum = summarize(list, settings, isoDate(now));
   const hasRecup = settings.recup_days > 0;
   const avg =
     year === now.getFullYear()
@@ -344,8 +338,14 @@ function Dagen({ userId }: { userId: string }) {
           icon={TreePalm}
           label="Verlof over"
           value={`${nr(sum.leaveLeft)} d`}
-          progress={settings.leave_days ? sum.leaveTaken / settings.leave_days : undefined}
-          sub={`${nr(sum.leaveTaken)} genomen van ${nr(settings.leave_days)}`}
+          bar={
+            settings.leave_days
+              ? { done: sum.leaveDone, planned: sum.leavePlanned, total: settings.leave_days }
+              : undefined
+          }
+          sub={`${nr(sum.leaveDone)} genomen${
+            sum.leavePlanned > 0 ? ` · ${nr(sum.leavePlanned)} gepland` : ""
+          } van ${nr(settings.leave_days)}`}
         />
         {hasRecup ? (
           <Tile
