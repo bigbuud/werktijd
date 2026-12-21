@@ -123,7 +123,12 @@ export function restMinutes(e: Entry, dailyMinutes: number): number | null {
 
 export interface Summary {
   balanceMinutes: number;
+  /** Alle ingeplande verlofdagen van het jaar (genomen + gepland). */
   leaveTaken: number;
+  /** Daarvan al voorbij (tot en met vandaag). */
+  leaveDone: number;
+  /** Daarvan nog in de toekomst. Altijd 0 als `summarize` geen vandaag meekreeg. */
+  leavePlanned: number;
   leaveLeft: number;
   recupTaken: number;
   recupLeft: number;
@@ -133,9 +138,15 @@ export interface Summary {
   bikePremium: number;
 }
 
-export function summarize(entries: Entry[], s: Settings): Summary {
+/** `today` (YYYY-MM-DD) splitst het verlof in al genomen (t.e.m. vandaag) en nog gepland. */
+export function summarize(
+  entries: Entry[],
+  s: Settings,
+  today?: string,
+): Summary {
   let balance = s.carry_over_minutes;
   let leave = 0;
+  let leavePlanned = 0;
   let recup = 0;
   let sick = 0;
   let bikeDays = 0;
@@ -144,8 +155,9 @@ export function summarize(entries: Entry[], s: Settings): Summary {
     if (isWeekendDate(e.date)) continue;
     balance += restMinutes(e, s.daily_minutes) ?? 0;
     for (const part of partsOf(e.type)) {
-      if (part === "verlof") leave += 1;
-      if (part === "verlof 1/2") leave += 0.5;
+      const days = part === "verlof" ? 1 : part === "verlof 1/2" ? 0.5 : 0;
+      leave += days;
+      if (today && e.date > today) leavePlanned += days;
       if (part === "recup") recup += 1;
       if (part === "recup 1/2") recup += 0.5;
     }
@@ -158,6 +170,8 @@ export function summarize(entries: Entry[], s: Settings): Summary {
   return {
     balanceMinutes: balance,
     leaveTaken: leave,
+    leaveDone: leave - leavePlanned,
+    leavePlanned,
     leaveLeft: s.leave_days - leave,
     recupTaken: recup,
     recupLeft: s.recup_days - recup,
