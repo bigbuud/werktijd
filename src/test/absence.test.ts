@@ -57,13 +57,3 @@ describe("jaaroverzicht afwezigheid", () => {
     expect(a.ziek).toBe(s.sickDays);
   });
 });
-
-describe("verlof vandaag", () => {
-  it("herkent verlofsoorten, ook halve dagen en combinaties", async () => {
-    const { isLeaveType } = await import("@/lib/calc");
-    for (const t of ["verlof", "verlof 1/2", "recup", "soc.verlof", "zorgverlof 1/2", "verlof 1/2 + thuiswerk 1/2", "recup 1/2 + thuiswerk 1/2"])
-      expect(isLeaveType(t), t).toBe(true);
-    for (const t of ["", "ziek", "ziek 1/2", "thuiswerk", "thuiswerk 1/2", "deeltijdswerken", "donatie +2u met middagpauze"])
-      expect(isLeaveType(t), t).toBe(false);
-  });
-});

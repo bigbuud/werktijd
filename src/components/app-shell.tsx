@@ -3,7 +3,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { toast } from "sonner";
 
-import { LeaveTodayDialog } from "@/components/leave-today-dialog";
 import { Button } from "@/components/ui/button";
 import {
   cacheDel,
@@ -240,7 +239,6 @@ export function AppShell({
         <div id="header-summary" />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-      <LeaveTodayDialog userId={user.id} />
     </div>
   );
 }
