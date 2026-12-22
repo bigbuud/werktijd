@@ -94,3 +94,14 @@ export function seasonOf(now: Date): Season {
   const m = now.getMonth();
   return m === 11 || m <= 1 ? "winter" : "zomer";
 }
+
+export type YearSeason = "lente" | "zomer" | "herfst" | "winter";
+
+/** De vier meteorologische seizoenen: lente mrt–mei, zomer jun–aug, herfst sep–nov, winter dec–feb. */
+export function yearSeasonOf(now: Date): YearSeason {
+  const m = now.getMonth();
+  if (m === 11 || m <= 1) return "winter";
+  if (m <= 4) return "lente";
+  if (m <= 7) return "zomer";
+  return "herfst";
+}

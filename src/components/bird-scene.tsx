@@ -1,15 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { yearSeasonOf, type YearSeason } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+
+import { BranchDecor, branchLeafColors, SkyDecor } from "./season-decor";
 
 /**
  * Vogel-animatie voor het prikscherm, in de kleuren van de app.
  * - "ochtend": de vogel vliegt van rechtsboven naar de tak en blijft zitten (na inprikken).
  * - "avond": de vogel zet af van de tak en vliegt weg (na uitprikken); daarna blijft de tak leeg.
+ * - "leeg": nog niet ingeprikt; enkel de lege tak, de vogel komt pas na het inprikken.
  * Bij `playKey` 0 staat de eindsituatie er meteen, zonder animatie. Een tik op de scène speelt hem opnieuw af.
+ * Het seizoen kleurt de scène bij: sneeuw in de winter, verse blaadjes in de lente,
+ * zon en een vlieger in de zomer, herfstbladeren in de herfst.
  */
 
-type Mode = "ochtend" | "avond";
+type Mode = "ochtend" | "avond" | "leeg";
+type Tone = "ochtend" | "avond";
 
 interface Palette {
   bg: string;
@@ -42,7 +49,7 @@ interface Palette {
   eyeRing: string;
 }
 
-const PALETTES: Record<Mode, Palette> = {
+const PALETTES: Record<Tone, Palette> = {
   // Lichte munt-achtergrond, gele zon, donkergroene tak en vogel met oranje vleugels.
   ochtend: {
     bg: "#eaf8ec",
@@ -106,6 +113,41 @@ const PALETTES: Record<Mode, Palette> = {
     eyeRing: "#f5c518",
   },
 };
+
+type Tint = Partial<
+  Pick<Palette, "bg" | "disc" | "glow" | "glowOpacity" | "leafA" | "leafB">
+> & { glowR?: number };
+
+/** Lichte seizoensaanpassing bovenop de basiskleuren. */
+const TINTS: Record<YearSeason, Record<Tone, Tint>> = {
+  lente: { ochtend: { bg: "#eefae6", disc: "#d9f0cc" }, avond: {} },
+  zomer: {
+    ochtend: { bg: "#e3f5f2", disc: "#c8ebe6", glowOpacity: 0.65, glowR: 80 },
+    avond: { glowOpacity: 0.3, glowR: 80 },
+  },
+  herfst: {
+    ochtend: { bg: "#f8efdc", disc: "#f1dfb9", glow: "#e8590c", glowOpacity: 0.3 },
+    avond: {},
+  },
+  winter: {
+    ochtend: { bg: "#cfe0ec", disc: "#bdd3e3", glowOpacity: 0.25 },
+    avond: { glowOpacity: 0.1 },
+  },
+};
+
+function paletteFor(
+  tone: Tone,
+  season: YearSeason,
+): Palette & { glowR: number } {
+  const leaves = branchLeafColors(season);
+  const own: Tint = TINTS[season][tone];
+  return {
+    ...PALETTES[tone],
+    ...(leaves ? { leafA: leaves.a, leafB: leaves.b } : {}),
+    ...own,
+    glowR: own.glowR ?? 60,
+  };
+}
 
 /** Vleugelvorm in lokale coördinaten: schouder in (0,0), de vleugel wijst naar achteren (-x). */
 const WING =
@@ -194,17 +236,23 @@ function draw(mode: Mode, els: Els, p: number) {
 export function BirdScene({
   mode,
   playKey = 0,
+  now,
   className,
   children,
 }: {
   mode: Mode;
+  /** Bepaalt het seizoen; standaard het huidige moment. */
+  now?: Date;
   /** Verhoog deze waarde om de animatie af te spelen; 0 toont meteen de eindsituatie. */
   playKey?: number;
   className?: string;
   /** Tekst bovenop de scène (bij de avond: "Klaar voor vandaag"). */
   children?: React.ReactNode;
 }) {
-  const c = PALETTES[mode];
+  const tone: Tone = mode === "avond" ? "avond" : "ochtend";
+  const season = yearSeasonOf(now ?? new Date());
+  const c = paletteFor(tone, season);
+  const leaves = branchLeafColors(season);
   const ref = useRef<SVGSVGElement>(null);
   const [replay, setReplay] = useState(0);
 
@@ -224,11 +272,14 @@ export function BirdScene({
   // Eindsituatie meteen, ook bij een nieuw scherm zonder animatie.
   useLayoutEffect(() => {
     const e = els();
-    if (e) draw(mode, e, 1);
+    if (!e) return;
+    // Lege tak: de vogel staat nog buiten beeld, net voor hij binnenvliegt.
+    if (mode === "leeg") draw("ochtend", e, 0);
+    else draw(mode, e, 1);
   }, [mode]);
 
   useEffect(() => {
-    if (playKey === 0 && replay === 0) return;
+    if (mode === "leeg" || (playKey === 0 && replay === 0)) return;
     const e = els();
     if (!e) return;
     const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -251,32 +302,49 @@ export function BirdScene({
 
   return (
     <div
+      data-season={season}
       className={cn("relative aspect-[10/6] w-full overflow-hidden rounded-[2rem] md:aspect-[10/4]", className)}
       style={{ background: c.bg }}
     >
       <svg
         ref={ref}
         role="img"
-        aria-label={mode === "ochtend" ? "Een vogel landt op een tak" : "Een vogel vliegt weg van een tak"}
+        aria-label={
+          mode === "leeg"
+            ? "Een lege tak"
+            : mode === "ochtend"
+              ? "Een vogel landt op een tak"
+              : "Een vogel vliegt weg van een tak"
+        }
         viewBox="0 0 1000 500"
         preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 h-full w-full cursor-pointer"
-        onClick={() => setReplay((n) => n + 1)}
+        className={cn(
+          "absolute inset-0 h-full w-full",
+          mode !== "leeg" && "cursor-pointer",
+        )}
+        onClick={() => mode !== "leeg" && setReplay((n) => n + 1)}
       >
         <rect width="1000" height="500" fill={c.bg} />
         <circle cx="760" cy="145" r="115" fill={c.disc} />
-        <circle cx="760" cy="145" r="60" fill={c.glow} opacity={c.glowOpacity} />
+        <circle cx="760" cy="145" r={c.glowR} fill={c.glow} opacity={c.glowOpacity} />
+
+        <SkyDecor season={season} night={tone === "avond"} />
 
         <g data-branch>
           <path d="M -20 428 C 60 412, 140 392, 215 386 C 270 384, 320 393, 362 398 L 358 413 C 320 410, 270 406, 215 407 C 140 412, 60 440, -20 468 Z" fill={c.branch} />
           <path d="M 20 426 C 90 410, 150 398, 210 394 M 30 446 C 100 428, 160 414, 230 400" stroke={c.dot} strokeOpacity="0.25" strokeWidth="1.4" fill="none" strokeLinecap="round" />
           <path d="M 140 398 C 170 376, 200 356, 232 344 L 238 351 C 214 366, 186 384, 160 404 Z" fill={c.branch} />
           <path d="M 330 398 C 350 390, 372 382, 392 372 L 394 378 C 376 390, 358 398, 338 408 Z" fill={c.branch} />
-          <path d="M 232 345 C 242 328, 262 322, 280 326 C 272 342, 252 352, 236 349 Z" fill={c.leafA} />
-          <path d="M 236 346 L 272 332" stroke={c.branch} strokeOpacity="0.4" strokeWidth="1.2" />
-          <path d="M 392 372 C 404 360, 424 358, 438 364 C 430 380, 410 386, 394 378 Z" fill={c.leafB} />
-          <path d="M 396 374 L 430 366" stroke={c.branch} strokeOpacity="0.4" strokeWidth="1.2" />
+          {leaves === null ? null : (
+            <>
+              <path d="M 232 345 C 242 328, 262 322, 280 326 C 272 342, 252 352, 236 349 Z" fill={c.leafA} />
+              <path d="M 236 346 L 272 332" stroke={c.branch} strokeOpacity="0.4" strokeWidth="1.2" />
+              <path d="M 392 372 C 404 360, 424 358, 438 364 C 430 380, 410 386, 394 378 Z" fill={c.leafB} />
+              <path d="M 396 374 L 430 366" stroke={c.branch} strokeOpacity="0.4" strokeWidth="1.2" />
+            </>
+          )}
           <circle cx="195" cy="368" r="10" fill={c.dot} opacity={c.dotOpacity} />
+          <BranchDecor season={season} />
         </g>
 
         <g data-bird>

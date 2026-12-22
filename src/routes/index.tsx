@@ -251,10 +251,14 @@ function Prikken({ userId }: { userId: string }) {
         </button>
       ) : null}
 
-      {phase === "uit" ? <BirdScene mode="ochtend" playKey={inRun} /> : null}
+      {phase === "in" ? <BirdScene mode="leeg" now={now} /> : null}
+
+      {phase === "uit" ? (
+        <BirdScene mode="ochtend" playKey={inRun} now={now} />
+      ) : null}
 
       {phase === "klaar" ? (
-        <BirdScene mode="avond" playKey={outRun}>
+        <BirdScene mode="avond" playKey={outRun} now={now}>
           <p className="klaar-titel font-display text-4xl font-semibold text-white [text-shadow:0_2px_12px_rgb(0_0_0/0.55)]">
             Klaar voor vandaag
           </p>
