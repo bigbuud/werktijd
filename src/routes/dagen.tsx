@@ -39,6 +39,7 @@ import {
 } from "@/lib/calc";
 import { GO_TODAY_EVENT } from "@/lib/navigation";
 import { useProfile, useYearEntries, toSettings } from "@/lib/data";
+import type { RulePart } from "@/lib/types";
 import { MONTHS, dayLabel, isoDate, nowHM, weekdaysOfMonth } from "@/lib/dates";
 
 export const Route = createFileRoute("/dagen")({
@@ -453,6 +454,8 @@ function DayRow({
         type: string;
         bike: boolean;
         comment: string;
+        /** Gezet als een deeltijdse regel deze dag invult (nog niet zelf bewaard). */
+        auto?: RulePart;
       }
     | undefined;
   daily: number;
@@ -556,6 +559,14 @@ function DayRow({
             <Icon aria-hidden="true" className="ml-1.5 inline h-4 w-4 align-[-2px] text-muted-foreground" />
           ) : null;
         })()}
+        {entry?.auto ? (
+          <span
+            title="Ingevuld door een deeltijdse regel in Instellingen"
+            className="ml-2 inline-block rounded-full bg-secondary px-2 py-0.5 align-middle text-[11px] font-semibold text-muted-foreground"
+          >
+            regel · {entry.auto}
+          </span>
+        ) : null}
         {isToday ? (
           <span className="ml-2 inline-block -rotate-3 rounded-full bg-sun px-2 py-0.5 align-middle text-[11px] font-bold text-sun-foreground">
             vandaag

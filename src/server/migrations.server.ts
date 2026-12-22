@@ -57,4 +57,22 @@ export const MIGRATIONS: { id: number; sql: string }[] = [
       create index password_resets_user_idx on password_resets (user_id);
     `,
   },
+  {
+    id: 3,
+    sql: `
+      create table schedule_rules (
+        id uuid primary key default gen_random_uuid(),
+        user_id uuid not null references users (id) on delete cascade,
+        kind text not null check (kind in ('deeltijdse prestaties', 'deeltijdswerken')),
+        part text not null check (part in ('dag', 'voormiddag', 'namiddag')),
+        weekdays smallint[] not null
+          check (cardinality(weekdays) between 1 and 5 and weekdays <@ array[1, 2, 3, 4, 5]::smallint[]),
+        date_from date not null,
+        date_to date,
+        created_at timestamptz not null default now(),
+        check (date_to is null or date_to >= date_from)
+      );
+      create index schedule_rules_user_idx on schedule_rules (user_id);
+    `,
+  },
 ];

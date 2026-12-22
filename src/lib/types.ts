@@ -13,6 +13,23 @@ export interface SessionInfo {
   aal2: boolean;
 }
 
+/** Wat voor deeltijdse regel: na ziekte (bv. burnout) of deeltijds werken (bv. ouderschapsverlof). */
+export type RuleKind = "deeltijdse prestaties" | "deeltijdswerken";
+/** Welk deel van de dag de regel dekt. */
+export type RulePart = "dag" | "voormiddag" | "namiddag";
+
+/** Een terugkerende deeltijdse regel, bv. "elke woensdag voormiddag van 1 jan tot 30 jun". */
+export interface ScheduleRule {
+  id: string;
+  kind: RuleKind;
+  part: RulePart;
+  /** 1 = maandag … 5 = vrijdag. */
+  weekdays: number[];
+  date_from: string;
+  /** Leeg = loopt door tot je de regel stopzet. */
+  date_to: string | null;
+}
+
 export interface ProfileData {
   displayName: string;
   email: string;
@@ -22,6 +39,7 @@ export interface ProfileData {
   carryOverMinutes: number;
   bikeKmOneWay: number;
   bikeRate: number;
+  scheduleRules: ScheduleRule[];
 }
 
 export interface EntryRow {
