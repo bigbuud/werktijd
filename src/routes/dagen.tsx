@@ -22,6 +22,7 @@ import { TimeField } from "@/components/time-field";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
+import { TypeHelp } from "@/components/type-help";
 import { TypePicker } from "@/components/type-picker";
 import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -412,10 +413,13 @@ function Dagen({ userId }: { userId: string }) {
             />
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Alles wordt vanzelf bewaard. Maak je een rij helemaal leeg, dan verdwijnt
-          die weer.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <p className="text-xs text-muted-foreground">
+            Alles wordt vanzelf bewaard. Maak je een rij helemaal leeg, dan
+            verdwijnt die weer.
+          </p>
+          <TypeHelp />
+        </div>
       </section>
     </div>
   );
