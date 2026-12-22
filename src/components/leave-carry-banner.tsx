@@ -19,6 +19,7 @@ function wasDismissed(year: number): boolean {
 /**
  * Eind december: herinnering hoe je verlofdagen meeneemt naar volgend jaar.
  * Er is geen aparte overdracht voor verlof; je telt ze op bij "Verlofdagen per jaar".
+ * Het spaarpotje (2 of 3 dagen per jaar, onbeperkt op te sparen) houdt de app ook niet bij.
  */
 export function LeaveCarryBanner({
   leaveLeft,
@@ -59,20 +60,22 @@ export function LeaveCarryBanner({
               ? `Je hebt dit jaar nog ${leftText} verlofdagen over. `
               : "Je hebt dit jaar geen verlofdagen meer over. "}
             Elk jaar kan je een deel van je overschot meenemen naar het volgend
-            jaar (volgens de regels van je werk). De app houdt die overdracht
-            niet apart bij.
+            jaar (volgens de regels van je werk). Daarnaast gaan er automatisch
+            2 of 3 dagen, als je er over hebt, naar een apart spaarpotje. Dat
+            potje kan onbeperkt aangroeien en gebruik je later. De app houdt de
+            overdracht en het spaarpotje niet apart bij.
           </p>
           <p>
-            Wil je ze meenemen, tel ze dan vanaf <strong>1 januari</strong> op
-            bij{" "}
+            Wil je dagen meenemen, tel ze dan vanaf <strong>1 januari</strong>{" "}
+            op bij{" "}
             <Link
               to="/instellingen"
               className="font-semibold underline underline-offset-2"
             >
               Instellingen
             </Link>{" "}
-            → <em>Verlofdagen per jaar</em>. Voorbeeld: heb je normaal 30 dagen
-            en neem je 19 mee, zet dan 49. Pas het pas op 1 januari aan, want de
+            → <em>Verlofdagen per jaar</em>. Voorbeeld: heb je normaal 26 dagen
+            en neem je 19 mee, zet dan 45. Pas het pas op 1 januari aan, want de
             instelling geldt voor elk jaar dat je bekijkt.
           </p>
         </div>
