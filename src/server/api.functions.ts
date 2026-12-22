@@ -5,7 +5,14 @@ import { z } from "zod";
 
 import { ALL_TYPES } from "../lib/calc";
 import { passwordProblem } from "../lib/password";
-import type { AdminUserRow, EntryRow, ProfileData, SessionInfo } from "../lib/types";
+import { rulesOverlap } from "../lib/schedule";
+import type {
+  AdminUserRow,
+  EntryRow,
+  ProfileData,
+  ScheduleRule,
+  SessionInfo,
+} from "../lib/types";
 import {
   base32Encode,
   decryptText,
@@ -250,6 +257,7 @@ export const getProfileFn = createServerFn({ method: "GET" }).handler(
       }[]
     >`select * from users where id = ${s.user.id}`;
     if (!u) throw new UserError("Account niet gevonden.");
+    const scheduleRules = await loadRules(sql, s.user.id);
     return {
       displayName: u.display_name,
       email: u.email,
@@ -259,9 +267,101 @@ export const getProfileFn = createServerFn({ method: "GET" }).handler(
       carryOverMinutes: Number(u.carry_over_minutes),
       bikeKmOneWay: Number(u.bike_km_one_way),
       bikeRate: Number(u.bike_rate),
+      scheduleRules,
     };
   },
 );
+
+// ---- deeltijdse regels ----
+
+type Sql = Awaited<ReturnType<typeof db>>;
+
+async function loadRules(sql: Sql, userId: string): Promise<ScheduleRule[]> {
+  const rows = await sql<
+    {
+      id: string;
+      kind: ScheduleRule["kind"];
+      part: ScheduleRule["part"];
+      weekdays: number[];
+      date_from: string;
+      date_to: string | null;
+    }[]
+  >`
+    select id, kind, part, weekdays, date_from::text as date_from, date_to::text as date_to
+    from schedule_rules where user_id = ${userId} order by date_from, created_at
+  `;
+  return rows.map((r) => ({
+    ...r,
+    weekdays: [...r.weekdays].map(Number).sort((a, b) => a - b),
+  }));
+}
+
+const ruleInput = z
+  .object({
+    id: z.string().uuid().optional(),
+    kind: z.enum(["deeltijdse prestaties", "deeltijdswerken"]),
+    part: z.enum(["dag", "voormiddag", "namiddag"]),
+    weekdays: z
+      .array(z.number().int().min(1).max(5))
+      .min(1)
+      .max(5)
+      .refine((d) => new Set(d).size === d.length, "Een dag maar één keer"),
+    date_from: dateStr,
+    date_to: dateStr.nullable(),
+  })
+  .refine((r) => r.date_to === null || r.date_to >= r.date_from, {
+    message: "De einddatum ligt voor de begindatum.",
+  });
+
+export const saveScheduleRuleFn = createServerFn({ method: "POST" })
+  .inputValidator(ruleInput)
+  .handler(async ({ data }) => {
+    const s = await requireAal2();
+    const sql = await db();
+    const weekdays = [...data.weekdays].sort((a, b) => a - b);
+    // Twee regels mogen niet op dezelfde dag tegelijk gelden: dan is niet duidelijk welke telt.
+    const others = (await loadRules(sql, s.user.id)).filter(
+      (r) => r.id !== data.id,
+    );
+    const candidate = {
+      weekdays,
+      date_from: data.date_from,
+      date_to: data.date_to,
+    };
+    if (others.some((o) => rulesOverlap(o, candidate))) {
+      throw new UserError(
+        "Deze regel overlapt met een andere regel op dezelfde dag.",
+      );
+    }
+    if (data.id) {
+      const rows = await sql`
+        update schedule_rules set kind = ${data.kind}, part = ${data.part}, weekdays = ${weekdays},
+          date_from = ${data.date_from}::date, date_to = ${data.date_to}::date
+        where id = ${data.id} and user_id = ${s.user.id}
+        returning 1
+      `;
+      if (rows.length === 0) throw new UserError("Regel niet gevonden.");
+    } else {
+      const [{ n } = { n: 0 }] = await sql<{ n: number }[]>`
+        select count(*)::int as n from schedule_rules where user_id = ${s.user.id}
+      `;
+      if (n >= 50) throw new UserError("Je kan maximaal 50 regels hebben.");
+      await sql`
+        insert into schedule_rules (user_id, kind, part, weekdays, date_from, date_to)
+        values (${s.user.id}, ${data.kind}, ${data.part}, ${weekdays}, ${data.date_from}::date, ${data.date_to}::date)
+      `;
+    }
+    return { ok: true as const };
+  });
+
+export const deleteScheduleRuleFn = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    const s = await requireAal2();
+    const sql = await db();
+    await sql`delete from schedule_rules where id = ${data.id} and user_id = ${s.user.id}`;
+    return { ok: true as const };
+  });
 
 export const updateProfileFn = createServerFn({ method: "POST" })
   .inputValidator(

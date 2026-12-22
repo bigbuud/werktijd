@@ -11,9 +11,18 @@ export const FULL_DAY_TYPES = [
   "omstandigheidsverlof",
   "zorgverlof",
   "deeltijdswerken",
+  "deeltijdse prestaties",
   "thuiswerk",
 ] as const;
-export const HALF_DAY_TYPES = ["verlof 1/2", "recup 1/2", "ziek 1/2", "thuiswerk 1/2", "zorgverlof 1/2"] as const;
+export const HALF_DAY_TYPES = [
+  "verlof 1/2",
+  "recup 1/2",
+  "ziek 1/2",
+  "thuiswerk 1/2",
+  "zorgverlof 1/2",
+  "deeltijdswerken 1/2",
+  "deeltijdse prestaties 1/2",
+] as const;
 export const DONATION_TYPES = [
   "donatie +1u met middagpauze",
   "donatie +2u met middagpauze",
@@ -43,7 +52,11 @@ export const ALL_TYPES: string[] = [
 export const TYPE_GROUPS: { label: string; types: readonly string[] }[] = [
   {
     label: "Verlof en recup",
-    types: ["verlof", "verlof 1/2", "recup", "recup 1/2", "dienstvrijstelling", "soc.verlof", "deeltijdswerken"],
+    types: ["verlof", "verlof 1/2", "recup", "recup 1/2", "dienstvrijstelling", "soc.verlof"],
+  },
+  {
+    label: "Deeltijds",
+    types: ["deeltijdswerken", "deeltijdswerken 1/2", "deeltijdse prestaties", "deeltijdse prestaties 1/2"],
   },
   { label: "Thuiswerk", types: ["thuiswerk", "thuiswerk 1/2"] },
   { label: "Combinaties van halve dagen", types: COMBO_TYPES },

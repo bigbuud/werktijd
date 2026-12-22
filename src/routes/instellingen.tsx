@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
+import { ScheduleRulesSection } from "@/components/schedule-rules-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -220,6 +221,11 @@ function Instellingen({
           Bewaren
         </Button>
       </form>
+
+      <ScheduleRulesSection
+        userId={userId}
+        rules={profile.data?.scheduleRules ?? []}
+      />
 
       <AppearanceSection />
       <StartPageSection />

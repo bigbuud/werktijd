@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
 
 import type { Settings } from "@/lib/calc";
-import type { ProfileData } from "@/lib/types";
+import { applyRules } from "@/lib/schedule";
+import type { EntryRow, ProfileData, ScheduleRule } from "@/lib/types";
 import {
   cacheGet,
   cacheSet,
@@ -63,8 +65,24 @@ export function yearEntriesQuery(userId: string, year: number) {
   };
 }
 
+/** De regels van het profiel; ook een oudere bewaarde kopie zonder regels geeft gewoon een lege lijst. */
+export function rulesOf(p: ProfileData | undefined): ScheduleRule[] {
+  return p?.scheduleRules ?? [];
+}
+
+/** Maakt van de bewaarde dagen de dagen zoals ze gelden: aangevuld met wat de deeltijdse regels invullen. */
+export function useRuleSelect(userId: string, year: number) {
+  const profile = useProfile(userId);
+  const rules = profile.data?.scheduleRules;
+  return useCallback(
+    (rows: EntryRow[]) => applyRules(rows, rules ?? [], year),
+    [rules, year],
+  );
+}
+
 export function useYearEntries(userId: string, year: number) {
-  return useQuery(yearEntriesQuery(userId, year));
+  const select = useRuleSelect(userId, year);
+  return useQuery({ ...yearEntriesQuery(userId, year), select });
 }
 
 export function toSettings(p: ProfileData): Settings {

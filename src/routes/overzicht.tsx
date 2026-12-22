@@ -7,7 +7,9 @@ import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { YearHeatmap } from "@/components/year-heatmap";
 import { useRequireAal2 } from "@/lib/auth";
 import { summarizeAbsence, type AbsenceCounts } from "@/lib/calc";
-import { yearEntriesQuery } from "@/lib/data";
+import { useProfile, yearEntriesQuery } from "@/lib/data";
+import { applyRules } from "@/lib/schedule";
+import type { EntryRow } from "@/lib/types";
 import { MONTHS } from "@/lib/dates";
 
 export const Route = createFileRoute("/overzicht")({
@@ -68,9 +70,17 @@ function Overzicht({ userId }: { userId: string }) {
   );
   const [year, setYear] = useState(Math.max(thisYear, FIRST_YEAR));
 
-  const results = useQueries({
-    queries: years.map((y) => yearEntriesQuery(userId, y)),
-  });
+  const profile = useProfile(userId);
+  const rules = profile.data?.scheduleRules;
+  const queries = useMemo(
+    () =>
+      years.map((y) => ({
+        ...yearEntriesQuery(userId, y),
+        select: (rows: EntryRow[]) => applyRules(rows, rules ?? [], y),
+      })),
+    [years, userId, rules],
+  );
+  const results = useQueries({ queries });
   const perYear = useMemo(
     () =>
       years.map((y, i) => ({
@@ -83,7 +93,7 @@ function Overzicht({ userId }: { userId: string }) {
   );
 
   const current = perYear.find((p) => p.year === year);
-  const loading = results.some((r) => r.isLoading);
+  const loading = profile.isLoading || results.some((r) => r.isLoading);
   const failed = results.find((r) => r.error);
 
   return (
@@ -325,8 +335,8 @@ function Legend() {
       <strong>Afwezig</strong> = verlof + recup + ziek + gezin + sociaal verlof.
       Gezin is omstandigheids-, zorg- en ouderschapsverlof; Soc. is
       sociaal verlof (die kolom verschijnt alleen als je het gebruikt). Thuiswerk en
-      bloeddonatie (Bloed) tellen niet als afwezig. Dienstvrijstelling en
-      deeltijdswerken staan niet in dit overzicht. Weekenddagen tellen nooit mee. Een halve
+      bloeddonatie (Bloed) tellen niet als afwezig. Dienstvrijstelling,
+      deeltijdswerken en deeltijdse prestaties staan niet in dit overzicht. Weekenddagen tellen nooit mee. Een halve
       ziektedag (ziek ½) telt als een hele dag, zoals bij de teller op Dagen.
     </p>
   );
