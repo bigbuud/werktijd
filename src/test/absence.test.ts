@@ -31,6 +31,21 @@ describe("jaaroverzicht afwezigheid", () => {
     expect(r.total).toMatchObject({ verlof: 0.5, recup: 1, thuiswerk: 0.5, afwezig: 1.5 });
   });
 
+  it("zorgverlof 1/2 telt als halve dag gezin, de andere helft telt apart", () => {
+    const r = summarizeAbsence([
+      e("2026-05-04", "zorgverlof 1/2 + recup 1/2"),
+      e("2026-05-05", "zorgverlof 1/2 + verlof 1/2"),
+      e("2026-05-06", "zorgverlof 1/2 + thuiswerk 1/2"),
+    ]);
+    expect(r.total).toMatchObject({
+      gezin: 1.5,
+      recup: 0.5,
+      verlof: 0.5,
+      thuiswerk: 0.5,
+      afwezig: 2.5,
+    });
+  });
+
   it("dienstvrijstelling en deeltijdswerken tellen niet mee als afwezig", () => {
     const r = summarizeAbsence([e("2026-06-02", "dienstvrijstelling"), e("2026-06-03", "deeltijdswerken")]);
     expect(r.total.afwezig).toBe(0);

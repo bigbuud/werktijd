@@ -80,6 +80,12 @@ describe("jaarkalender", () => {
       "verlof",
       "recup",
     ]);
+    expect(kindsOfEntry(e("2026-01-05", "zorgverlof 1/2 + recup 1/2"))).toEqual(
+      ["gezin", "recup"],
+    );
+    expect(
+      kindsOfEntry(e("2026-01-05", "zorgverlof 1/2 + thuiswerk 1/2")),
+    ).toEqual(["gezin", "thuis"]);
     expect(kindsOfEntry(e("2026-01-05", "zorgverlof"))).toEqual(["gezin"]);
     expect(kindsOfEntry(e("2026-01-05", "soc.verlof"))).toEqual(["overig"]);
     expect(
