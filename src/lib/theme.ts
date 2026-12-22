@@ -20,7 +20,7 @@ export const THEME_LABELS: Record<Theme, string> = {
  * Kleurthema, los van licht/donker. De kleuren zelf staan als [data-accent="..."] in styles.css.
  * Ook per toestel bewaard.
  */
-export type Accent = "bos" | "oceaan" | "viooltje" | "roos" | "mandarijn";
+export type Accent = "bos" | "oceaan" | "viooltje" | "roos" | "mandarijn" | "wit";
 
 export const ACCENT_KEY = "wt:kleur";
 export const DEFAULT_ACCENT: Accent = "bos";
@@ -31,6 +31,7 @@ export const ACCENTS: { id: Accent; label: string }[] = [
   { id: "viooltje", label: "Viooltje" },
   { id: "roos", label: "Roos" },
   { id: "mandarijn", label: "Mandarijn" },
+  { id: "wit", label: "Wit" },
 ];
 
 const isAccent = (v: unknown): v is Accent => ACCENTS.some((a) => a.id === v);

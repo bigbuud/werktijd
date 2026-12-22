@@ -17,7 +17,7 @@ function tokensAt(marker: string): Record<string, string> {
   return out;
 }
 
-const ACCENT_IDS = ["bos", "oceaan", "viooltje", "roos", "mandarijn"];
+const ACCENT_IDS = ["bos", "oceaan", "viooltje", "roos", "mandarijn", "wit"];
 
 /** Alle tokens van een weergave: basis (licht of donker) met daaroverheen het kleurthema. */
 function themeTokens(mode: "licht" | "donker", accent: string): Record<string, string> {
