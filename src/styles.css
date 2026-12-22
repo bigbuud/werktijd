@@ -502,3 +502,24 @@
 @media (prefers-reduced-motion: reduce) {
   .klaar-titel { animation: none; }
 }
+
+/* Seizoensdecor op het prikscherm: sneeuw en bladeren vallen traag, de vlieger wiegt. */
+.season-fall {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: season-fall linear infinite;
+}
+@keyframes season-fall {
+  from { transform: translate(0, calc(-60px - var(--y0, 0px))) rotate(0deg); }
+  to { transform: translate(var(--dx, 0px), calc(540px - var(--y0, 0px))) rotate(var(--rot, 0deg)); }
+}
+.season-kite {
+  animation: season-kite 6s ease-in-out infinite;
+}
+@keyframes season-kite {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-fall, .season-kite { animation: none; }
+}
