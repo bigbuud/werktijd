@@ -113,6 +113,21 @@ describe("combinaties van halve dagen", () => {
     expect(s.leaveTaken).toBe(0.5);
     expect(s.recupTaken).toBe(0);
   });
+  it("zorgverlof + recup telt enkel de halve recup", () => {
+    const s = summarize([dag("zorgverlof 1/2 + recup 1/2")], settings);
+    expect(s.recupTaken).toBe(0.5);
+    expect(s.leaveTaken).toBe(0);
+  });
+  it("zorgverlof + verlof telt enkel het halve verlof", () => {
+    const s = summarize([dag("zorgverlof 1/2 + verlof 1/2")], settings);
+    expect(s.leaveTaken).toBe(0.5);
+    expect(s.recupTaken).toBe(0);
+  });
+  it("zorgverlof + thuiswerk telt niets van verlof of recup", () => {
+    const s = summarize([dag("zorgverlof 1/2 + thuiswerk 1/2")], settings);
+    expect(s.leaveTaken).toBe(0);
+    expect(s.recupTaken).toBe(0);
+  });
 });
 
 describe("keuzelijst per thema", () => {

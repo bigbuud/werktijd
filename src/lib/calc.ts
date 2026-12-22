@@ -27,6 +27,9 @@ export const COMBO_TYPES = [
   "verlof 1/2 + recup 1/2",
   "recup 1/2 + thuiswerk 1/2",
   "verlof 1/2 + thuiswerk 1/2",
+  "zorgverlof 1/2 + recup 1/2",
+  "zorgverlof 1/2 + verlof 1/2",
+  "zorgverlof 1/2 + thuiswerk 1/2",
 ] as const;
 export const ALL_TYPES: string[] = [
   "",
