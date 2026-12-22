@@ -43,42 +43,16 @@ export function Mark({ className = "h-9 w-9" }: { className?: string }) {
   );
 }
 
-/** Scherm voor inloggen, 2FA-code en nieuw wachtwoord: merkpaneel links op breed scherm. */
+/** Scherm voor inloggen, 2FA-code en nieuw wachtwoord: logo met daaronder het formulier. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-screen bg-background md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-panel p-10 text-panel-foreground md:flex">
-        {/* grote klokring als decor, zoals in het logo */}
-        <svg viewBox="0 0 200 200" className="pointer-events-none absolute -bottom-24 -right-24 h-[30rem] w-[30rem] text-sun opacity-20" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true">
-          <circle cx="100" cy="100" r="92" />
-          <circle cx="100" cy="100" r="74" strokeDasharray="2 10" strokeLinecap="round" />
-          <path d="M100 100L100 40M100 100L148 124" strokeLinecap="round" strokeWidth="6" />
-        </svg>
-        <div className="relative flex items-center gap-3">
-          <Mark className="h-11 w-11" />
+    <div className="flex min-h-screen items-center justify-center bg-background px-5 py-10">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center gap-3">
+          <Mark className="h-16 w-16" />
           <span className="font-display text-2xl">Werktijd</span>
         </div>
-        <div className="relative space-y-4">
-          <p className="font-display text-5xl leading-[1.05]">
-            Tik je uren in, Werktijd telt mee.
-          </p>
-          <p className="max-w-sm text-lg text-panel-foreground/80">
-            Overuren, verlof, recup en je fietspremie: je ziet meteen hoe je
-            ervoor staat.
-          </p>
-        </div>
-        <p className="relative text-sm text-panel-foreground/70">
-          Je gegevens blijven van jou. De beheerder kijkt niet mee.
-        </p>
-      </aside>
-      <div className="flex items-center justify-center px-5 py-10">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2.5 md:hidden">
-            <Mark />
-            <span className="font-display text-xl">Werktijd</span>
-          </div>
-          {children}
-        </div>
+        {children}
       </div>
     </div>
   );
