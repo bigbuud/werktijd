@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { BeachBanner } from "@/components/beach-banner";
 import { BirdScene } from "@/components/bird-scene";
+import { DagQuote } from "@/components/dag-quote";
 import { fmtDuration, workedMinutes } from "@/lib/calc";
 import { useProfile, useYearEntries } from "@/lib/data";
 import { formatHM, isWeekendDate, isoDate, nowHM } from "@/lib/dates";
@@ -210,6 +211,7 @@ function Prikken({ userId }: { userId: string }) {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
+      <DagQuote run={inRun} />
       <header className="text-center">
         <p className="text-base font-semibold capitalize text-muted-foreground">
           {longDate.format(now)}
