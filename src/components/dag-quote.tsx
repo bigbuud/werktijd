@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 // Eén quote per regel. Zelf toevoegen of schrappen mag gerust.
 const QUOTES = `Goed begonnen is half gewonnen, en jij bent al binnen.
@@ -209,16 +209,9 @@ function quoteVanVandaag(d = new Date()) {
   return QUOTES[(werkdag * 127) % QUOTES.length];
 }
 
-/** Toont 6 seconden een quote telkens `run` omhoog gaat in een wolkje boven "Ongedaan maken" (na inprikken). Tik om te sluiten. */
-export function DagQuote({ run }: { run: number }) {
-  const [quote, setQuote] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (run === 0) return;
-    setQuote(quoteVanVandaag() ?? null);
-    const t = setTimeout(() => setQuote(null), 6000);
-    return () => clearTimeout(t);
-  }, [run]);
+/** Toont de quote van de dag in een wolkje zolang je nog niet ingeprikt bent. Tik om te sluiten. */
+export function DagQuote() {
+  const [quote, setQuote] = useState<string | null>(() => quoteVanVandaag() ?? null);
 
   if (!quote) return null;
   return (

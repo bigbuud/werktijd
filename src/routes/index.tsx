@@ -220,6 +220,8 @@ function Prikken({ userId }: { userId: string }) {
         </p>
       </header>
 
+      {phase === "in" ? <DagQuote /> : null}
+
       {phase === "in" ? (
         <button
           type="button"
@@ -275,8 +277,6 @@ function Prikken({ userId }: { userId: string }) {
           Vandaag staat aangeduid als “{special}”. Dat blijft zo, ook als je prikt.
         </p>
       ) : null}
-
-      <DagQuote run={inRun} />
 
       <div className="flex items-center justify-center gap-4 text-sm">
         {phase !== "in" ? (
