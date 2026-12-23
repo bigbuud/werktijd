@@ -209,7 +209,7 @@ function quoteVanVandaag(d = new Date()) {
   return QUOTES[(werkdag * 127) % QUOTES.length];
 }
 
-/** Toont 6 seconden een quote telkens `run` omhoog gaat (na inprikken). Tik om te sluiten. */
+/** Toont 6 seconden een quote telkens `run` omhoog gaat in een wolkje rechtsonder (na inprikken). Tik om te sluiten. */
 export function DagQuote({ run }: { run: number }) {
   const [quote, setQuote] = useState<string | null>(null);
 
@@ -225,9 +225,13 @@ export function DagQuote({ run }: { run: number }) {
     <button
       type="button"
       onClick={() => setQuote(null)}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 animate-in fade-in duration-500"
+      className="fixed bottom-4 right-4 z-50 max-w-[15rem] drop-shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-700"
     >
-      <span role="status" className="max-w-md rounded-[2rem] bg-sun px-8 py-10 text-center font-display text-3xl font-semibold text-sun-foreground shadow-lg">
+      {/* Bolletjes die samen met het tekstvlak een wolkje vormen */}
+      <span aria-hidden className="absolute -top-3 left-6 size-10 rounded-full bg-card" />
+      <span aria-hidden className="absolute -top-5 left-12 size-14 rounded-full bg-card" />
+      <span aria-hidden className="absolute -top-2 right-6 size-9 rounded-full bg-card" />
+      <span role="status" className="relative block rounded-[2rem] bg-card px-5 py-3 text-center font-display text-sm font-medium text-card-foreground">
         {quote}
       </span>
     </button>
