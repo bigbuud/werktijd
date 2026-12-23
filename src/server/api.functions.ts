@@ -369,6 +369,8 @@ export const updateProfileFn = createServerFn({ method: "POST" })
       displayName: z.string().trim().min(1).max(100),
       weekHours: z.union([z.literal(38), z.literal(40)]),
       leaveDays: z.number().min(0).max(100),
+      /** Weglaten kan voor een oudere app-versie: dan blijft je bestaande aantal staan (nooit meer dan 12). */
+      recupDays: z.number().min(0).max(12).optional(),
       carryOverMinutes: z.number().int().min(-100_000).max(100_000),
       bikeKmOneWay: z.number().min(0).max(500),
       bikeRate: z.number().min(0).max(5),
@@ -377,9 +379,19 @@ export const updateProfileFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const s = await requireAal2();
     const sql = await db();
-    // 40-urenweek: 8u per dag en 12 recupdagen. 38-urenweek: 7u36 per dag en geen recup.
+    // 40-urenweek: 8u per dag en je recupdagen (standaard 12, nooit meer). 38-urenweek: 7u36 per dag, geen recup.
     const daily = data.weekHours === 40 ? 480 : 456;
-    const recup = data.weekHours === 40 ? 12 : 0;
+    let recup = 0;
+    if (data.weekHours === 40) {
+      if (data.recupDays !== undefined) recup = data.recupDays;
+      else {
+        const [cur] = await sql<{ recup_days: string }[]>`
+          select recup_days from users where id = ${s.user.id}
+        `;
+        const kept = Number(cur?.recup_days ?? 0);
+        recup = kept > 0 ? Math.min(kept, 12) : 12;
+      }
+    }
     await sql`
       update users set
         display_name = ${data.displayName}, daily_minutes = ${daily}, recup_days = ${recup},

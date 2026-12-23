@@ -65,6 +65,7 @@ function Instellingen({
   const [name, setName] = useState("");
   const [week, setWeek] = useState<40 | 38>(40);
   const [leave, setLeave] = useState("");
+  const [recup, setRecup] = useState("12");
   const [carry, setCarry] = useState("0:00");
   const [km, setKm] = useState("");
   const [rate, setRate] = useState("");
@@ -76,6 +77,7 @@ function Instellingen({
     setName(p.displayName);
     setWeek(p.dailyMinutes === 456 ? 38 : 40);
     setLeave(String(p.leaveDays));
+    setRecup(String(p.recupDays > 0 ? p.recupDays : 12));
     setCarry(formatHM(p.carryOverMinutes));
     setKm(String(p.bikeKmOneWay));
     setRate(String(p.bikeRate));
@@ -85,20 +87,24 @@ function Instellingen({
     e.preventDefault();
     const carryMin = parseHM(carry);
     const leaveN = Number(leave.replace(",", "."));
+    const recupN = Number(recup.replace(",", "."));
     const kmN = Number(km.replace(",", "."));
     const rateN = Number(rate.replace(",", "."));
     if (carryMin === null)
       return void toast.error("Overdracht moet er zo uitzien: 1:30 of -0:45");
     if ([leaveN, kmN, rateN].some((n) => Number.isNaN(n) || n < 0))
       return void toast.error("Controleer de getallen");
+    if (week === 40 && (Number.isNaN(recupN) || recupN < 0 || recupN > 12))
+      return void toast.error("Recupdagen: een getal van 0 tot en met 12");
     setBusy(true);
     try {
-      // De server zet bij 40u: 8u/dag + 12 recupdagen, bij 38u: 7u36/dag + geen recup.
+      // De server zet bij 40u: 8u/dag + je recupdagen (max. 12), bij 38u: 7u36/dag + geen recup.
       await updateProfileFn({
         data: {
           displayName: name,
           weekHours: week,
           leaveDays: leaveN,
+          ...(week === 40 ? { recupDays: recupN } : {}),
           carryOverMinutes: carryMin,
           bikeKmOneWay: kmN,
           bikeRate: rateN,
@@ -160,15 +166,37 @@ function Instellingen({
             id="week"
             className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             value={week}
-            onChange={(e) => setWeek(Number(e.target.value) as 40 | 38)}
+            onChange={(e) => {
+              const w = Number(e.target.value) as 40 | 38;
+              setWeek(w);
+              if (w === 40 && week === 38) setRecup("12");
+            }}
           >
-            <option value={40}>40-urenweek (8u per dag, 12 recupdagen)</option>
+            <option value={40}>
+              40-urenweek (8u per dag, tot 12 recupdagen)
+            </option>
             <option value={38}>38-urenweek (7u36 per dag, geen recup)</option>
           </select>
           <p className="text-xs text-muted-foreground">
             Recup bestaat alleen voor wie een 40-urenweek werkt.
           </p>
         </div>
+
+        {week === 40 ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="recup">Recupdagen per jaar</Label>
+            <Input
+              id="recup"
+              inputMode="decimal"
+              value={recup}
+              onChange={(e) => setRecup(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Standaard 12, nooit meer dan 12. Werk je deeltijds, dan heb je
+              minder: vul je eigen aantal in, bv. 9,6 bij 4/5.
+            </p>
+          </div>
+        ) : null}
 
         <div className="space-y-1.5">
           <Label htmlFor="leave">Verlofdagen per jaar</Label>
