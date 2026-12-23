@@ -200,7 +200,107 @@ Je hebt al meer geleerd dan je toen durfde hopen.
 Neem tijd om te genieten van wat lukt.
 Een warm welkom begint bij goeiemorgen.
 De dag ligt open: maak er iets fijns van.
-Vandaag mag je jezelf aangenaam verrassen.`.split("\n");
+Vandaag mag je jezelf aangenaam verrassen.
+“Geloof dat je het kunt en je bent al halverwege.” — Theodore Roosevelt
+“Het maakt niet uit hoe langzaam je gaat, zolang je maar niet stopt.” — Confucius
+“Val zeven keer op, sta acht keer op.” — Japans spreekwoord
+“Kracht groeit niet uit wat je kunt, maar uit het overwinnen van wat je dacht niet te kunnen.” — Rikki Rogers
+“De aanhouder wint.” — Nederlands spreekwoord
+“Zonder wrijving geen glans.”
+“Moeilijke wegen leiden vaak naar prachtige bestemmingen.”
+“Geef nooit op, want juist op het punt waarop je wilt opgeven, keert het tij.” — Harriet Beecher Stowe
+“Alles lijkt onmogelijk totdat het gedaan is.” — Nelson Mandela
+“Sterk zijn betekent niet dat je nooit valt, maar dat je elke keer weer opstaat.”
+“De beste manier om te beginnen is stoppen met praten en beginnen met doen.” — Walt Disney
+“Een reis van duizend mijl begint met een enkele stap.” — Lao Tzu
+“Wacht niet op het perfecte moment, pak het moment en maak het perfect.”
+“Over een jaar wens je dat je vandaag was begonnen.” — Karen Lamb
+“Kleine stapjes in de goede richting zijn beter dan grote stappen in de verkeerde.”
+“Dromen werken niet tenzij jij dat doet.” — John C. Maxwell
+“Actie is de fundamentele sleutel tot elk succes.” — Pablo Picasso
+“Doe vandaag iets waar je toekomstige zelf je dankbaar voor zal zijn.” — Sean Patrick Flanery
+“Je hoeft niet geweldig te zijn om te beginnen, maar je moet wel beginnen om geweldig te worden.” — Zig Ziglar
+“Uitstel is de dief van de tijd.” — Edward Young
+“Wees jezelf; alle anderen zijn al bezet.” — Oscar Wilde
+“Niemand kan je minderwaardig laten voelen zonder jouw toestemming.” — Eleanor Roosevelt
+“Je bent moediger dan je gelooft, sterker dan je lijkt en slimmer dan je denkt.” — A.A. Milne
+“Vergelijk jezelf niet met anderen, vergelijk jezelf met wie je gisteren was.”
+“Jouw enige limiet ben jijzelf.”
+“Wie zijn eigen weg gaat, kan door niemand worden ingehaald.”
+“Je kunt niet meer worden dan jezelf, je kunt wel meer jezelf worden.”
+“Vertrouw op je eigen kracht, je hebt al zoveel overleefd.”
+“Blijf trouw aan jezelf, zelfs als niemand anders dat doet.”
+“Jij bent de auteur van je eigen levensverhaal.”
+“Ik verlies nooit. Of ik win, of ik leer.” — Nelson Mandela
+“Fouten zijn het bewijs dat je het probeert.”
+“Groei begint aan het einde van je comfortzone.” — Neale Donald Walsch
+“Een meester heeft vaker gefaald dan een beginner het ooit heeft geprobeerd.” — Stephen McCranie
+“Elke dag is een nieuwe kans om te leren en te groeien.”
+“Van proberen kun je leren.”
+“Wie nooit een fout maakt, maakt meestal niets.” — Edward John Phelps
+“Ervaring is de naam die iedereen aan zijn fouten geeft.” — Oscar Wilde
+“Ontwikkel een passie voor leren; als je dat doet, zul je nooit stoppen met groeien.” — Anthony J. D'Angelo
+“Verandering is het enige constante in het leven.” — Heraclitus
+“Houd je gezicht altijd in de richting van de zon, en de schaduwen zullen achter je vallen.” — Walt Whitman
+“Een positieve geest vindt overal een mogelijkheid, een negatieve geest vindt overal een probleem.”
+“Je kunt de wind niet veranderen, maar wel de stand van je zeilen.” — Dolly Parton
+“Elke dag heeft misschien niet iets goeds, maar er zit iets goeds in elke dag.” — Alice Morse Earle
+“Optimisme is het geloof dat tot prestatie leidt.” — Helen Keller
+“Gedachten zijn krachten; kies ze verstandig.”
+“Achter de wolken schijnt altijd de zon.”
+“Waar je aandacht aan geeft, groeit.”
+“Lach naar de wereld en de wereld lacht terug.”
+“Geluk is geen bestemming, maar een manier van reizen.” — Margaret Lee Runbeck
+“Al onze dromen kunnen uitkomen, als we de moed hebben om ze na te jagen.” — Walt Disney
+“Richt op de maan. Zelfs als je mist, land je tussen de sterren.” — Les Brown
+“De toekomst behoort toe aan hen die geloven in de schoonheid van hun dromen.” — Eleanor Roosevelt
+“Een doel zonder plan is slechts een wens.” — Antoine de Saint-Exupéry
+“De beste manier om je toekomst te voorspellen, is haar zelf te creëren.” — Peter Drucker
+“Durf groot te dromen en klein te beginnen.”
+“Succes is de optelsom van kleine inspanningen, dag in dag uit herhaald.” — Robert Collier
+“Focus op je doel, niet op de obstakels.”
+“Waar een wil is, is een weg.”
+“Laat je dromen groter zijn dan je angsten.”
+“Moed is niet de afwezigheid van angst, maar de overwinning erop.” — Nelson Mandela
+“Schepen zijn veilig in de haven, maar daar zijn schepen niet voor gebouwd.” — John A. Shedd
+“Doe elke dag één ding waar je bang voor bent.” — Eleanor Roosevelt
+“Angst is slechts een gedachte, en een gedachte kan worden veranderd.”
+“Soms moet je springen en je vleugels opbouwen op weg naar beneden.” — Ray Bradbury
+“Wie niet waagt, wie niet wint.”
+“Aan de andere kant van angst ligt vrijheid.”
+“Laat de angst om te verliezen niet groter zijn dan de opwinding om te winnen.” — Robert Kiyosaki
+“Moed is angst die zijn gebeden heeft gelegd.” — Dorothy Bernard
+“Durf te kiezen voor wat jou gelukkig maakt.”
+“Het leven is heel eenvoudig, maar we staan erop het ingewikkeld te maken.” — Confucius
+“Soms is het meest productieve dat je kunt doen: ontspannen.” — Mark Black
+“Haast en spoed is zelden goed.”
+“Adem in, adem uit. Je hoeft het niet allemaal vandaag op te lossen.”
+“Stilte is soms het beste antwoord.” — Dalai Lama
+“Je kunt niet uit een lege kan schenken; zorg eerst goed voor jezelf.”
+“Focus op wat je kunt controleren en laat de rest los.”
+“Kwaliteit boven kwantiteit.”
+“Wie rust in zichzelf vindt, vindt rust overal.”
+“Neem de tijd om stil te staan bij hoe ver je al bent gekomen.”
+“Gisteren is geschiedenis, morgen is een mysterie, vandaag is een geschenk.” — Eleanor Roosevelt
+“Pluk de dag.” (Carpe diem) — Horatius
+“Tijd is het meest waardevolle dat een mens kan uitgeven.” — Theophrastus
+“Wacht niet tot het leven voorbij is om te beginnen met leven.”
+“Het juiste moment is altijd nu.” — Martin Luther King jr.
+“Verlies vandaag niet door te piekeren over gisteren of morgen.”
+“Elke minuut die je boos bent, verlies je zestig seconden geluk.” — Ralph Waldo Emerson
+“Maak van elke dag een meesterwerk.” — John Wooden
+“De tijd vliegt, maar jij bent de piloot.” — Michael Altshuler
+“Leef in het moment, want dat is het enige moment dat echt bestaat.”
+“Stel, je bent gelukkig en weet het niet.” — Loesje
+“Leven is het meervoud van lef.” — Loesje
+“Als je doet wat je deed, krijg je wat je kreeg.” — Albert Einstein
+“Na regen komt zonneschijn.”
+“Wie goed doet, goed ontmoet.”
+“Oefening baart kunst.”
+“Gewoon doen.”
+“Alles komt goed, en zo niet, dan toch.”
+“Blijf verwonderd.”
+“Vandaag is een mooie dag om een mooie dag te hebben.”`.split("\n");
 
 // Pseudo-willekeurig: elke werkdag een andere, zonder snelle herhaling.
 function quoteVanVandaag(d = new Date()) {
@@ -218,7 +318,7 @@ export function DagQuote() {
     <button
       type="button"
       onClick={() => setQuote(null)}
-      className="relative ml-auto block w-fit max-w-[15rem] drop-shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-700"
+      className="relative ml-auto block w-fit max-w-[17rem] drop-shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-700"
     >
       {/* Bolletjes die samen met het tekstvlak een wolkje vormen */}
       <span aria-hidden className="absolute -top-3 left-6 size-10 rounded-full bg-card" />
