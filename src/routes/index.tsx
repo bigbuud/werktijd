@@ -211,7 +211,6 @@ function Prikken({ userId }: { userId: string }) {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <DagQuote run={inRun} />
       <header className="text-center">
         <p className="text-base font-semibold capitalize text-muted-foreground">
           {longDate.format(now)}
@@ -276,6 +275,8 @@ function Prikken({ userId }: { userId: string }) {
           Vandaag staat aangeduid als “{special}”. Dat blijft zo, ook als je prikt.
         </p>
       ) : null}
+
+      <DagQuote run={inRun} />
 
       <div className="flex items-center justify-center gap-4 text-sm">
         {phase !== "in" ? (
