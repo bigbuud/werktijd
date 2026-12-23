@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { ScheduleRulesSection } from "@/components/schedule-rules-section";
+import { KatjesSection } from "@/components/katjes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -257,6 +258,7 @@ function Instellingen({
 
       <AppearanceSection />
       <StartPageSection />
+      <KatjesSection />
 
       <section className="space-y-2 border-t pt-6">
         <h2 className="text-lg font-semibold">Jaaroverzicht</h2>

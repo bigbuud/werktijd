@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { Katjes } from "@/components/katjes";
 import { Button } from "@/components/ui/button";
 import {
   cacheDel,
@@ -213,6 +214,7 @@ export function AppShell({
         <div id="header-summary" />
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      <Katjes />
     </div>
   );
 }
