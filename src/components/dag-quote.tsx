@@ -215,7 +215,7 @@ export function DagQuote({ run }: { run: number }) {
 
   useEffect(() => {
     if (run === 0) return;
-    setQuote(quoteVanVandaag());
+    setQuote(quoteVanVandaag() ?? null);
     const t = setTimeout(() => setQuote(null), 6000);
     return () => clearTimeout(t);
   }, [run]);
