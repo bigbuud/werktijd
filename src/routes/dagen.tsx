@@ -561,10 +561,10 @@ function DayRow({
         })()}
         {entry?.auto ? (
           <span
-            title="Ingevuld door een deeltijdse regel in Instellingen"
+            title="Automatisch ingevuld"
             className="ml-2 inline-block rounded-full bg-secondary px-2 py-0.5 align-middle text-[11px] font-semibold text-muted-foreground"
           >
-            regel · {entry.auto}
+            {entry.type === "feestdag" ? "vooraf ingevuld" : `regel · ${entry.auto}`}
           </span>
         ) : null}
         {isToday ? (

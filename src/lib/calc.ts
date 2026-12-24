@@ -13,6 +13,7 @@ export const FULL_DAY_TYPES = [
   "deeltijdswerken",
   "deeltijdse prestaties",
   "thuiswerk",
+  "feestdag",
 ] as const;
 export const HALF_DAY_TYPES = [
   "verlof 1/2",
@@ -52,7 +53,7 @@ export const ALL_TYPES: string[] = [
 export const TYPE_GROUPS: { label: string; types: readonly string[] }[] = [
   {
     label: "Verlof en recup",
-    types: ["verlof", "verlof 1/2", "recup", "recup 1/2", "dienstvrijstelling", "soc.verlof"],
+    types: ["verlof", "verlof 1/2", "recup", "recup 1/2", "dienstvrijstelling", "soc.verlof", "feestdag"],
   },
   {
     label: "Deeltijds",

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import type { Settings } from "@/lib/calc";
-import { applyRules } from "@/lib/schedule";
+import { effectiveRows } from "@/lib/holidays";
 import type { EntryRow, ProfileData, ScheduleRule } from "@/lib/types";
 import {
   cacheGet,
@@ -75,7 +75,7 @@ export function useRuleSelect(userId: string, year: number) {
   const profile = useProfile(userId);
   const rules = profile.data?.scheduleRules;
   return useCallback(
-    (rows: EntryRow[]) => applyRules(rows, rules ?? [], year),
+    (rows: EntryRow[]) => effectiveRows(rows, rules ?? [], year),
     [rules, year],
   );
 }
