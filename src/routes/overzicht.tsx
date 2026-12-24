@@ -8,7 +8,7 @@ import { YearHeatmap } from "@/components/year-heatmap";
 import { useRequireAal2 } from "@/lib/auth";
 import { summarizeAbsence, type AbsenceCounts } from "@/lib/calc";
 import { useProfile, yearEntriesQuery } from "@/lib/data";
-import { applyRules } from "@/lib/schedule";
+import { effectiveRows } from "@/lib/holidays";
 import type { EntryRow } from "@/lib/types";
 import { MONTHS } from "@/lib/dates";
 
@@ -76,7 +76,7 @@ function Overzicht({ userId }: { userId: string }) {
     () =>
       years.map((y) => ({
         ...yearEntriesQuery(userId, y),
-        select: (rows: EntryRow[]) => applyRules(rows, rules ?? [], y),
+        select: (rows: EntryRow[]) => effectiveRows(rows, rules ?? [], y),
       })),
     [years, userId, rules],
   );

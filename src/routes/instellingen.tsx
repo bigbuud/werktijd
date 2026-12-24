@@ -737,7 +737,7 @@ function ImportSection({ userId }: { userId: string }) {
     }
   }
 
-  const have = new Map((existing.data ?? []).map((e) => [e.date, e]));
+  const have = new Map((existing.data ?? []).filter((e) => !("auto" in e)).map((e) => [e.date, e]));
   const fresh = result ? result.entries.filter((e) => !have.has(e.date)) : [];
   const taken = result ? result.entries.length - fresh.length : 0;
   const toSend = result ? (overwrite ? result.entries : fresh) : [];
