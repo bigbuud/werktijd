@@ -107,6 +107,7 @@ function Prikken({ userId }: { userId: string }) {
       const at = nowHM();
       const day = isoDate(new Date());
       const existing = entries.data.find((e) => e.date === day);
+      if (existing?.type === "feestdag") return;
       const input = applyPrik(day, existing, action, at);
       const result = await saveDay(qc, userId, input);
       if (result === "failed") return;
@@ -185,6 +186,25 @@ function Prikken({ userId }: { userId: string }) {
             </Button>
           </div>
         ) : null}
+      </div>
+    );
+  }
+
+  if (entry?.type === "feestdag") {
+    return (
+      <div className="mx-auto max-w-xl space-y-6 text-center">
+        <header>
+          <p className="text-base font-semibold capitalize text-muted-foreground">
+            {longDate.format(now)}
+          </p>
+          <p className="font-display text-7xl font-semibold tabular-nums md:text-8xl">{clock}</p>
+        </header>
+        <div className="rounded-[2rem] bg-secondary px-6 py-10">
+          <p className="font-display text-4xl font-semibold">Feestdag!</p>
+          <p className="mt-1 text-lg">
+            {entry.comment ? `${entry.comment}. ` : ""}Vandaag hoef je niet te prikken.
+          </p>
+        </div>
       </div>
     );
   }

@@ -581,23 +581,31 @@ function DayRow({
       </div>
       <label className="col-span-3 md:order-2 md:col-span-1">
         <span className={label}>In</span>
-<TimeField
+{row.type === "feestdag" ? (
+          <span className="flex h-10 items-center text-muted-foreground md:h-auto">—</span>
+        ) : (
+          <TimeField
           label={`In op ${dayLabel(date)}`}
           className={field}
           suggest={isToday ? clock : undefined}
           value={row.tin}
           onCommit={(v) => change({ tin: v }, true)}
         />
+        )}
       </label>
       <label className="col-span-3 md:order-3 md:col-span-1">
         <span className={label}>Uit</span>
-<TimeField
+{row.type === "feestdag" ? (
+          <span className="flex h-10 items-center text-muted-foreground md:h-auto">—</span>
+        ) : (
+          <TimeField
           label={`Uit op ${dayLabel(date)}`}
           className={field}
           suggest={isToday ? clock : undefined}
           value={row.tout}
           onCommit={(v) => change({ tout: v }, true)}
         />
+        )}
       </label>
       <label className="col-span-6 md:order-4 md:col-span-1">
         <span className={label}>Type</span>
