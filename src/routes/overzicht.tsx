@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 
 import { AppShell, FullPageMessage } from "@/components/app-shell";
+import { BridgePlanner } from "@/components/bridge-planner";
 import { YearHeatmap } from "@/components/year-heatmap";
 import { useRequireAal2 } from "@/lib/auth";
 import { summarizeAbsence, type AbsenceCounts } from "@/lib/calc";
@@ -175,6 +176,7 @@ function Overzicht({ userId }: { userId: string }) {
             </section>
           ) : null}
           <Legend />
+          <BridgePlanner userId={userId} />
         </>
       )}
     </div>
