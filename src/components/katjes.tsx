@@ -55,18 +55,17 @@ const HEADS: Record<string, { x: number; y: number; tilt: number }> = {
   kijker: { x: 45, y: 32, tilt: -18 },
 };
 
-export type Extra = "kerstmuts" | "paasei" | "zonnehoed" | "blaadje";
+export type Extra = "kerstmuts" | "paasei" | "zonnehoed";
 
 /** Wat de katjes dit seizoen op hun kop dragen. */
 export function extraFor(d: Date): Extra | null {
   const month = d.getMonth();
   if (month === 11) return "kerstmuts";
-  // Pasen: van twee weken voor paaszondag tot en met paasmaandag.
+  // Pasen: van de maandag voor paaszondag tot en met paasmaandag.
   const monday = [...holidaysOf(d.getFullYear())].find(([, name]) => name === "Paasmaandag")![0];
   const days = (Date.parse(monday) - Date.parse(isoDate(d))) / 86_400_000;
-  if (days >= 0 && days <= 15) return "paasei";
+  if (days >= 0 && days <= 7) return "paasei";
   if (month === 6 || month === 7) return "zonnehoed";
-  if (month >= 8 && month <= 10) return "blaadje";
   return null;
 }
 
@@ -91,12 +90,6 @@ const DRAWINGS: Record<Extra, ReactNode> = {
       <ellipse cx="50" cy="51" rx="44" ry="9" fill="#e9c46a" />
       <path d="M28 51 C28 24 72 24 72 51 Z" fill="#f4d58d" />
       <path d="M29 43 C40 47 60 47 71 43 L72 50 C60 54 40 54 28 50 Z" fill="#e8607a" />
-    </>
-  ),
-  blaadje: (
-    <>
-      <path d="M50 58 C20 52 14 30 20 18 C32 24 40 20 50 6 C60 20 68 24 80 18 C86 30 80 52 50 58 Z" fill="#e8823a" />
-      <path d="M50 62 V22 M50 40 L34 30 M50 40 L66 30" fill="none" stroke="#9c4a1a" strokeWidth="3" strokeLinecap="round" />
     </>
   ),
 };
