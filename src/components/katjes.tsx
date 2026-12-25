@@ -3,9 +3,12 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 
 import { Switch } from "@/components/ui/switch";
+import { isoDate } from "@/lib/dates";
+import { holidaysOf } from "@/lib/holidays";
 
 /** Piepende katjes: een keuze per toestel (localStorage), standaard uit. */
 const KEY = "wt:katjes";
@@ -42,6 +45,54 @@ export const useKatjes = () =>
 
 const CATS = ["pootjes", "scheef", "snoet", "lang", "kijker"];
 const WIDTH = "clamp(90px, 18vw, 170px)";
+
+/** Waar het voorhoofd in elke tekening zit (in %), en hoe schuin de kop staat (in graden). */
+const HEADS: Record<string, { x: number; y: number; tilt: number }> = {
+  pootjes: { x: 49, y: 34, tilt: -3 },
+  scheef: { x: 41, y: 43, tilt: -16 },
+  snoet: { x: 51, y: 34, tilt: 10 },
+  lang: { x: 49, y: 25, tilt: 14 },
+  kijker: { x: 45, y: 32, tilt: -18 },
+};
+
+export type Extra = "kerstmuts" | "paasei" | "zonnehoed";
+
+/** Wat de katjes dit seizoen op hun kop dragen. */
+export function extraFor(d: Date): Extra | null {
+  const month = d.getMonth();
+  if (month === 11) return "kerstmuts";
+  // Pasen: van de maandag voor paaszondag tot en met paasmaandag.
+  const monday = [...holidaysOf(d.getFullYear())].find(([, name]) => name === "Paasmaandag")![0];
+  const days = (Date.parse(monday) - Date.parse(isoDate(d))) / 86_400_000;
+  if (days >= 0 && days <= 7) return "paasei";
+  if (month === 6 || month === 7) return "zonnehoed";
+  return null;
+}
+
+/** Getekend met de onderkant in het midden van het vlak, zodat die op het voorhoofd rust. */
+const DRAWINGS: Record<Extra, ReactNode> = {
+  kerstmuts: (
+    <>
+      <path d="M22 50 C28 22 46 6 62 8 C76 10 84 24 86 40 C74 28 70 32 78 50 Z" fill="#d6303f" />
+      <rect x="16" y="46" width="68" height="13" rx="6.5" fill="#fff" stroke="#c9d3df" />
+      <circle cx="86" cy="42" r="8" fill="#fff" stroke="#c9d3df" />
+    </>
+  ),
+  paasei: (
+    <>
+      <path d="M50 8 C66 8 74 34 72 44 C70 56 61 60 50 60 C39 60 30 56 28 44 C26 34 34 8 50 8 Z" fill="#8fd3f4" />
+      <path d="M29 36 l7 -6 7 6 7 -6 7 6 7 -6 7 6" fill="none" stroke="#fbe67a" strokeWidth="5" />
+      <path d="M31 48 H69" stroke="#f6a8b5" strokeWidth="5" />
+    </>
+  ),
+  zonnehoed: (
+    <>
+      <ellipse cx="50" cy="51" rx="44" ry="9" fill="#e9c46a" />
+      <path d="M28 51 C28 24 72 24 72 51 Z" fill="#f4d58d" />
+      <path d="M29 43 C40 47 60 47 71 43 L72 50 C60 54 40 54 28 50 Z" fill="#e8607a" />
+    </>
+  ),
+};
 
 /**
  * Plekken rond het scherm. `box` zet het katje tegen een rand of in een hoek, `turn` draait het zo dat
@@ -100,6 +151,9 @@ export function Katjes() {
   const place = peek ? SPOTS[peek.spot] : undefined;
   if (!on || !peek || !place) return null;
 
+  const extra = extraFor(new Date());
+  const head = HEADS[peek.cat];
+
   return (
     <div
       aria-hidden="true"
@@ -110,14 +164,23 @@ export function Katjes() {
         transform: `rotate(${place.turn}deg)`,
       }}
     >
-      <img
+      <div
         key={`${peek.cat}-${peek.spot}`}
-        src={`/katjes/${peek.cat}.png`}
-        alt=""
-        className={`block w-full transition duration-700 ease-out motion-reduce:transform-none motion-reduce:transition-opacity dark:drop-shadow-[0_0_3px_rgba(255,255,255,0.7)] ${
+        className={`relative transition duration-700 ease-out motion-reduce:transform-none motion-reduce:transition-opacity dark:drop-shadow-[0_0_3px_rgba(255,255,255,0.7)] ${
           peek.out ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
         }`}
-      />
+      >
+        <img src={`/katjes/${peek.cat}.png`} alt="" className="block w-full" />
+        {extra && head ? (
+          <svg
+            viewBox="0 0 100 64"
+            className="absolute w-[46%] -translate-x-1/2 -translate-y-full overflow-visible"
+            style={{ left: `${head.x}%`, top: `${head.y}%`, rotate: `${head.tilt}deg`, transformOrigin: "50% 100%" }}
+          >
+            {DRAWINGS[extra]}
+          </svg>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -134,8 +197,8 @@ export function KatjesSection() {
         <Switch id="katjes" checked={on} onCheckedChange={setKatjes} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Af en toe komt er een katje om een hoekje kijken. Geldt alleen op dit
-        toestel.
+        Af en toe komt er een katje om een hoekje kijken, soms aangekleed voor
+        het seizoen. Geldt alleen op dit toestel.
       </p>
     </section>
   );
