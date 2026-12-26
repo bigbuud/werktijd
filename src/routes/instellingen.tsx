@@ -297,6 +297,7 @@ function Instellingen({
         >
           Werktijd op GitHub
         </a>
+        <p className="mt-2 text-xs">Weergegevens: Open-Meteo</p>
       </footer>
     </div>
   );
