@@ -30,9 +30,9 @@ function LoginPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { invite } = Route.useSearch();
-  // Registreren kan enkel met een uitnodiging, of zolang er nog geen enkel account is.
+  // Registreren kan met een uitnodiging, of als de server het voor iedereen openzet.
   const signup = useQuery({ queryKey: ["signup-state"], queryFn: () => signupStateFn() });
-  const canRegister = Boolean(invite) || signup.data?.first === true;
+  const canRegister = Boolean(invite) || signup.data?.open === true;
   const [chosen, setMode] = useState<"in" | "up">(invite ? "up" : "in");
   const mode = canRegister ? chosen : "in";
   const [name, setName] = useState("");
