@@ -32,6 +32,8 @@ services:
       APP_SECRET: ${APP_SECRET:?Zet APP_SECRET in .env}
       # Aantal dagen dat je ingelogd blijft voor je opnieuw wachtwoord + 2FA-code moet geven.
       SESSION_DAYS: ${SESSION_DAYS:-365}
+      # Aantal reverse proxy's voor de app (voor het IP-adres bij het begrenzen van inlogpogingen).
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-1}
     ports:
       - "8642:3000"
     # De Dockerfile bevat een healthcheck op /healthz (die controleert ook de database). Docker toont

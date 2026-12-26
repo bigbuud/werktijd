@@ -38,6 +38,7 @@ import {
   requireAdmin,
   requireSession,
 } from "./session.server";
+import { forwardedIp } from "./security";
 
 const email = z.string().trim().toLowerCase().email().max(200);
 const password = z
@@ -54,7 +55,10 @@ const timeStr = z
   .nullable();
 
 function clientIp(): string {
-  const fwd = getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim();
+  const fwd = forwardedIp(
+    getRequestHeader("x-forwarded-for"),
+    Number(process.env["TRUSTED_PROXIES"]) || 1,
+  );
   return fwd || getRequestIP() || "onbekend";
 }
 
