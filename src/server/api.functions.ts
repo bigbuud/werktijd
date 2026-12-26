@@ -39,6 +39,7 @@ import {
   requireSession,
 } from "./session.server";
 import { forwardedIp } from "./security";
+import { tervurenWeather } from "./weather.server";
 
 const email = z.string().trim().toLowerCase().email().max(200);
 const password = z
@@ -547,6 +548,13 @@ export const exportEntriesFn = createServerFn({ method: "GET" }).handler(
     `;
   },
 );
+
+// ---- weer ----
+
+export const weatherFn = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAal2();
+  return await tervurenWeather();
+});
 
 // ---- beheer: enkel accounts, nooit uren ----
 

@@ -14,5 +14,6 @@ Urenregistratie voor mij en mijn collega's, ter vervanging van het Excel-werkboe
 
 ## Privacy
 
-Alles draait zelf gehost en er gaan geen gegevens naar externe diensten. De gegevens van een gebruiker (uren, verlof,
+Alles draait zelf gehost en er gaan geen gegevens van gebruikers naar externe diensten. Enkel de server haalt het weer
+voor Tervuren op bij [Open-Meteo](https://open-meteo.com/). De gegevens van een gebruiker (uren, verlof,
 ziekte, fietsdagen) zijn anoniem voor anderen: ook de beheerder ziet enkel naam, e-mail en of 2FA aan staat.
