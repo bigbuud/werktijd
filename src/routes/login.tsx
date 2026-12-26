@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -10,13 +10,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SESSION_KEY } from "@/lib/auth";
 import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
-import { loginFn, registerFn } from "@/server/api.functions";
+import { loginFn, registerFn, signupStateFn } from "@/server/api.functions";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (s: Record<string, unknown>): { invite?: string | undefined } => ({
+    invite: typeof s["invite"] === "string" ? s["invite"] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Inloggen — Werktijd" },
       { name: "description", content: "Log in om je uren bij te houden." },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: LoginPage,
@@ -25,7 +29,12 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const { invite } = Route.useSearch();
+  // Registreren kan enkel met een uitnodiging, of zolang er nog geen enkel account is.
+  const signup = useQuery({ queryKey: ["signup-state"], queryFn: () => signupStateFn() });
+  const canRegister = Boolean(invite) || signup.data?.first === true;
+  const [chosen, setMode] = useState<"in" | "up">(invite ? "up" : "in");
+  const mode = canRegister ? chosen : "in";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,7 +51,7 @@ function LoginPage() {
           toast.error(problem);
           return;
         }
-        await registerFn({ data: { email, password, name } });
+        await registerFn({ data: { email, password, name, invite } });
       } else {
         needs2fa = (await loginFn({ data: { email, password } })).needs2fa;
       }
@@ -117,15 +126,17 @@ function LoginPage() {
         <Button type="submit" className="w-full" disabled={busy}>
           {mode === "in" ? "Inloggen" : "Account aanmaken"}
         </Button>
-        <button
-          type="button"
-          className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
-          onClick={() => setMode(mode === "in" ? "up" : "in")}
-        >
-          {mode === "in"
-            ? "Nog geen account? Registreer"
-            : "Al een account? Log in"}
-        </button>
+        {canRegister ? (
+          <button
+            type="button"
+            className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+            onClick={() => setMode(mode === "in" ? "up" : "in")}
+          >
+            {mode === "in"
+              ? "Nog geen account? Maak er een"
+              : "Al een account? Log in"}
+          </button>
+        ) : null}
         {mode === "in" ? (
           <p className="text-center text-xs text-muted-foreground">
             Wachtwoord kwijt? Vraag de beheerder om een resetlink.

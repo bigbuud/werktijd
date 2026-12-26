@@ -75,4 +75,14 @@ export const MIGRATIONS: { id: number; sql: string }[] = [
       create index schedule_rules_user_idx on schedule_rules (user_id);
     `,
   },
+  {
+    id: 4,
+    sql: `
+      create table invites (
+        token_hash text primary key,
+        expires_at timestamptz not null,
+        created_at timestamptz not null default now()
+      );
+    `,
+  },
 ];
