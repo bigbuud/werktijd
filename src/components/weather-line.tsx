@@ -28,14 +28,6 @@ export function WeatherLine() {
         Vandaag {Math.round(w.min)}° tot {Math.round(w.max)}°
         {w.rain !== null ? ` · ${w.rain}% kans op neerslag` : ""}
       </span>
-      <a
-        href="https://open-meteo.com/"
-        target="_blank"
-        rel="noreferrer"
-        className="text-[10px] opacity-60 hover:underline"
-      >
-        Weer: Open-Meteo
-      </a>
     </p>
   );
 }
