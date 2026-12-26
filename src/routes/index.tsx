@@ -8,6 +8,7 @@ import { AppShell, FullPageMessage } from "@/components/app-shell";
 import { BeachBanner } from "@/components/beach-banner";
 import { BirdScene } from "@/components/bird-scene";
 import { DagQuote } from "@/components/dag-quote";
+import { useWeather, WeatherLine } from "@/components/weather-line";
 import { fmtDuration, workedMinutes } from "@/lib/calc";
 import { useProfile, useYearEntries } from "@/lib/data";
 import { formatHM, isWeekendDate, isoDate, nowHM } from "@/lib/dates";
@@ -20,6 +21,7 @@ import {
   phaseOf,
   type PrikAction,
 } from "@/lib/prik";
+import { skyFor } from "@/lib/sky";
 import { Button } from "@/components/ui/button";
 import { saveDay } from "@/lib/save-day";
 import { takeStartRedirect } from "@/lib/start-page";
@@ -86,6 +88,7 @@ function Prikken({ userId }: { userId: string }) {
   const today = isoDate(now);
   const clock = nowHM(now);
   const profile = useProfile(userId);
+  const weather = useWeather();
   const entries = useYearEntries(userId, now.getFullYear());
   const entry = entries.data?.find((e) => e.date === today);
   const phase = phaseOf(entry);
@@ -169,6 +172,7 @@ function Prikken({ userId }: { userId: string }) {
           <p className="font-display text-7xl font-semibold tabular-nums md:text-8xl">
             {clock}
           </p>
+          <WeatherLine />
         </header>
         <BeachBanner now={now}>
           <div className="[text-shadow:0_1px_10px_rgb(255_255_255/0.9)]">
@@ -198,6 +202,7 @@ function Prikken({ userId }: { userId: string }) {
             {longDate.format(now)}
           </p>
           <p className="font-display text-7xl font-semibold tabular-nums md:text-8xl">{clock}</p>
+          <WeatherLine />
         </header>
         <div className="rounded-[2rem] bg-secondary px-6 py-10">
           <p className="font-display text-4xl font-semibold">Feestdag!</p>
@@ -226,8 +231,18 @@ function Prikken({ userId }: { userId: string }) {
     : null;
   const special = entry?.type ? entry.type : "";
 
+  const sky = skyFor(now, weather?.sunrise, weather?.sunset);
+  const skyStyle = { background: sky.background, color: sky.light ? "#fff" : "#132640" };
+  const stars =
+    sky.phase === "nacht" ? (
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-80 [background-image:radial-gradient(1.5px_1.5px_at_12%_22%,#fff,transparent),radial-gradient(1px_1px_at_28%_68%,#fff,transparent),radial-gradient(1.5px_1.5px_at_73%_16%,#fff,transparent),radial-gradient(1px_1px_at_86%_55%,#fff,transparent),radial-gradient(1px_1px_at_62%_82%,#fff,transparent),radial-gradient(1.5px_1.5px_at_8%_80%,#fff,transparent)]"
+      />
+    ) : null;
+
   const big =
-    "flex w-full flex-col items-center justify-center gap-2 rounded-[2rem] px-6 py-10 text-center shadow-sm transition-transform active:scale-[0.98] disabled:opacity-60 md:py-14";
+    "relative flex w-full flex-col items-center justify-center gap-2 rounded-[2rem] px-6 py-10 text-center shadow-sm transition-transform active:scale-[0.98] disabled:opacity-60 md:py-14";
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -238,6 +253,7 @@ function Prikken({ userId }: { userId: string }) {
         <p className="font-display text-7xl font-semibold tabular-nums md:text-8xl">
           {clock}
         </p>
+        <WeatherLine />
       </header>
 
       {phase === "in" ? <DagQuote /> : null}
@@ -247,8 +263,10 @@ function Prikken({ userId }: { userId: string }) {
           type="button"
           disabled={saving}
           onClick={() => void prik("in")}
-          className={`${big} bg-sun text-sun-foreground`}
+          className={big}
+          style={skyStyle}
         >
+          {stars}
           <LogIn aria-hidden="true" className="h-12 w-12" />
           <span className="font-display text-5xl font-semibold">Inprikken</span>
           <span className="text-base opacity-80">
@@ -263,8 +281,10 @@ function Prikken({ userId }: { userId: string }) {
           type="button"
           disabled={saving}
           onClick={() => void prik("uit")}
-          className={`${big} bg-primary text-primary-foreground`}
+          className={big}
+          style={skyStyle}
         >
+          {stars}
           <LogOut aria-hidden="true" className="h-12 w-12" />
           <span className="font-display text-5xl font-semibold">Uitprikken</span>
           <span className="text-base opacity-85">
