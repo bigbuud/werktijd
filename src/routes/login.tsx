@@ -140,6 +140,11 @@ function LoginPage() {
         {mode === "in" ? (
           <p className="text-center text-xs text-muted-foreground">
             Wachtwoord kwijt? Vraag de beheerder om een resetlink.
+            {canRegister ? null : (
+              <span className="mt-1 block">
+                Nog geen account? Vraag de beheerder om een uitnodiging.
+              </span>
+            )}
           </p>
         ) : null}
       </form>
