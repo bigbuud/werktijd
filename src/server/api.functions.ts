@@ -71,16 +71,19 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
   },
 );
 
-/** Zolang er nog geen account is, mag het eerste (de beheerder) zonder uitnodiging. */
+/** Met ALLOW_REGISTRATION=true kan iedereen zelf een account maken, anders enkel op uitnodiging. */
+const openRegistration = () => process.env["ALLOW_REGISTRATION"] === "true";
+
+/** Zonder uitnodiging registreren kan als dat openstaat, of zolang er nog geen account is. */
 export const signupStateFn = createServerFn({ method: "GET" }).handler(async () => {
   const sql = await db();
   const [row] = await sql<{ n: number }[]>`select count(*)::int as n from users`;
-  return { first: (row?.n ?? 0) === 0 };
+  return { open: openRegistration() || (row?.n ?? 0) === 0 };
 });
 
 const INVITE_INVALID = "Deze uitnodiging is ongeldig of verlopen. Vraag de beheerder om een nieuwe link.";
 
-/** Een account aanmaken kan enkel met een uitnodigingslink (eenmalig), behalve het allereerste. */
+/** Account aanmaken: vrij als registratie openstaat, anders enkel met een eenmalige uitnodiging. */
 export const registerFn = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
@@ -101,7 +104,7 @@ export const registerFn = createServerFn({ method: "POST" })
         await tx`lock table users in share row exclusive mode`;
         const [count] = await tx<{ n: number }[]>`select count(*)::int as n from users`;
         const first = (count?.n ?? 0) === 0;
-        if (!first) {
+        if (!first && !openRegistration()) {
           const used = await tx`
             delete from invites where token_hash = ${sha256Hex(data.invite ?? "")} and expires_at > now()
             returning token_hash
