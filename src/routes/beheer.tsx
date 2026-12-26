@@ -10,6 +10,8 @@ import {
   adminDeleteUserFn,
   adminListUsersFn,
   adminCreateResetLinkFn,
+  adminCreateInviteFn,
+  adminRevokeInvitesFn,
 } from "@/server/api.functions";
 
 // Kolommen op breed scherm: naam, e-mail, rol, 2FA, aangemaakt, knoppen.
@@ -77,6 +79,40 @@ function Beheer({ selfId }: { selfId: string }) {
     }
   }
 
+  const [invite, setInvite] = useState<{ url: string; days: number } | null>(null);
+
+  async function makeInvite() {
+    try {
+      const r = await adminCreateInviteFn();
+      setInvite({ url: `${window.location.origin}/login?invite=${r.token}`, days: r.days });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Uitnodiging maken mislukt");
+    }
+  }
+
+  async function revokeInvites() {
+    if (!window.confirm("Alle nog niet gebruikte uitnodigingen ongeldig maken?")) return;
+    try {
+      const r = await adminRevokeInvitesFn();
+      setInvite(null);
+      toast.success(
+        r.count === 1 ? "1 uitnodiging ingetrokken" : `${r.count} uitnodigingen ingetrokken`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Intrekken mislukt");
+    }
+  }
+
+  async function copyInvite() {
+    if (!invite) return;
+    try {
+      await navigator.clipboard.writeText(invite.url);
+      toast.success("Link gekopieerd");
+    } catch {
+      toast.error("Kopiëren lukte niet; selecteer de link en kopieer zelf.");
+    }
+  }
+
   async function copyLink() {
     if (!link) return;
     try {
@@ -97,6 +133,41 @@ function Beheer({ selfId }: { selfId: string }) {
         link werkt één keer en kort. Heeft de collega 2FA aangezet, dan heb je
         met zo’n link nog steeds geen toegang tot zijn gegevens.
       </p>
+      <section className="space-y-2">
+        <p className="text-sm text-muted-foreground">
+          Een nieuw account aanmaken kan enkel met een uitnodiging. Elke link werkt één keer.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={makeInvite}>
+            Uitnodigingslink maken
+          </Button>
+          <Button size="sm" variant="outline" onClick={revokeInvites}>
+            Openstaande uitnodigingen intrekken
+          </Button>
+        </div>
+        {invite ? (
+          <div className="space-y-2 rounded-lg border border-primary/40 bg-card p-3 text-sm">
+            <p className="text-muted-foreground">
+              Geef deze link aan één collega. Hij werkt {invite.days} dagen en maar één keer.
+            </p>
+            <input
+              readOnly
+              aria-label="Uitnodigingslink"
+              value={invite.url}
+              onFocus={(e) => e.currentTarget.select()}
+              className="w-full rounded border bg-background px-2 py-1 font-mono text-xs"
+            />
+            <div className="flex gap-2">
+              <Button size="sm" onClick={copyInvite}>
+                Kopiëren
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setInvite(null)}>
+                Sluiten
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </section>
       {link ? (
         <div className="space-y-2 rounded-lg border border-primary/40 bg-card p-3 text-sm">
           <div className="font-medium">Resetlink voor {link.label}</div>

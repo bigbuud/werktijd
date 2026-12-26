@@ -38,6 +38,7 @@ import {
   requireAdmin,
   requireSession,
 } from "./session.server";
+import { forwardedIp } from "./security";
 
 const email = z.string().trim().toLowerCase().email().max(200);
 const password = z
@@ -54,7 +55,10 @@ const timeStr = z
   .nullable();
 
 function clientIp(): string {
-  const fwd = getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim();
+  const fwd = forwardedIp(
+    getRequestHeader("x-forwarded-for"),
+    Number(process.env["TRUSTED_PROXIES"]) || 1,
+  );
   return fwd || getRequestIP() || "onbekend";
 }
 
@@ -67,30 +71,59 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
   },
 );
 
+/** Zolang er nog geen account is, mag het eerste (de beheerder) zonder uitnodiging. */
+export const signupStateFn = createServerFn({ method: "GET" }).handler(async () => {
+  const sql = await db();
+  const [row] = await sql<{ n: number }[]>`select count(*)::int as n from users`;
+  return { first: (row?.n ?? 0) === 0 };
+});
+
+const INVITE_INVALID = "Deze uitnodiging is ongeldig of verlopen. Vraag de beheerder om een nieuwe link.";
+
+/** Een account aanmaken kan enkel met een uitnodigingslink (eenmalig), behalve het allereerste. */
 export const registerFn = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ email, password, name: z.string().trim().min(1).max(100) }))
+  .inputValidator(
+    z.object({
+      email,
+      password,
+      name: z.string().trim().min(1).max(100),
+      invite: z.string().max(200).optional(),
+    }),
+  )
   .handler(async ({ data }) => {
-    if (process.env["ALLOW_REGISTRATION"] === "false") {
-      // Uitzondering: het allereerste account (de beheerder) mag altijd.
-      const sql = await db();
-      const [row] = await sql<{ n: number }[]>`select count(*)::int as n from users`;
-      if ((row?.n ?? 0) > 0) throw new UserError("Registreren is uitgeschakeld.");
-    }
+    const key = `invite:${clientIp()}`;
+    assertNotLimited(key);
     const sql = await db();
     const hash = await hashPassword(data.password);
     try {
-      const [row] = await sql<{ id: string }[]>`
-        insert into users (email, password_hash, display_name, role)
-        values (
-          ${data.email}, ${hash}, ${data.name},
-          case when exists (select 1 from users) then 'user' else 'admin' end
-        )
-        returning id
-      `;
-      if (!row) throw new UserError("Account aanmaken mislukt.");
-      await createSession(row.id, true);
+      const id = await sql.begin(async (tx) => {
+        // Gelijktijdige registraties wachten op elkaar, zodat er maar één "eerste account" kan zijn.
+        await tx`lock table users in share row exclusive mode`;
+        const [count] = await tx<{ n: number }[]>`select count(*)::int as n from users`;
+        const first = (count?.n ?? 0) === 0;
+        if (!first) {
+          const used = await tx`
+            delete from invites where token_hash = ${sha256Hex(data.invite ?? "")} and expires_at > now()
+            returning token_hash
+          `;
+          if (used.length === 0) return null;
+        }
+        const [row] = await tx<{ id: string }[]>`
+          insert into users (email, password_hash, display_name, role)
+          values (${data.email}, ${hash}, ${data.name}, ${first ? "admin" : "user"})
+          returning id
+        `;
+        if (!row) throw new UserError("Account aanmaken mislukt.");
+        return row.id;
+      });
+      if (!id) {
+        recordFailure(key);
+        throw new UserError(INVITE_INVALID);
+      }
+      await createSession(id, true);
       return { ok: true as const };
     } catch (err) {
+      // De transactie is teruggedraaid, dus de uitnodiging blijft bruikbaar.
       if (err && typeof err === "object" && "code" in err && err.code === "23505") {
         throw new UserError("Er bestaat al een account met dit e-mailadres.");
       }
@@ -548,6 +581,29 @@ export const adminDeleteUserFn = createServerFn({ method: "POST" })
     await sql`delete from users where id = ${data.id}`;
     return { ok: true as const };
   });
+
+const INVITE_DAYS = 7;
+
+/** Maakt een eenmalige uitnodigingslink die de beheerder zelf doorgeeft. */
+export const adminCreateInviteFn = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdmin();
+  const sql = await db();
+  const token = randomToken();
+  await sql`delete from invites where expires_at < now()`;
+  await sql`
+    insert into invites (token_hash, expires_at)
+    values (${sha256Hex(token)}, now() + ${INVITE_DAYS} * interval '1 day')
+  `;
+  return { token, days: INVITE_DAYS };
+});
+
+/** Maakt alle nog niet gebruikte uitnodigingen ongeldig. */
+export const adminRevokeInvitesFn = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdmin();
+  const sql = await db();
+  const rows = await sql`delete from invites returning token_hash`;
+  return { count: rows.length };
+});
 
 const RESET_HOURS = 24;
 
